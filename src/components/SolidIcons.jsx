@@ -6,7 +6,7 @@ export const StarLogoBadge = ({ className = 'w-9 h-9' }) => (
   <div
     className={`${className} aspect-square rounded-xl glossy-blue flex items-center justify-center shrink-0`}
   >
-    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[18px] h-[18px] text-white">
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[52%] h-[52%] text-white">
       <path d="M12 2.25a.75.75 0 0 1 .692.462l2.14 5.146 5.56.447a.75.75 0 0 1 .428 1.318l-4.234 3.627 1.293 5.424a.75.75 0 0 1-1.12.815L12 16.58l-4.759 2.909a.75.75 0 0 1-1.12-.815l1.293-5.424-4.234-3.627a.75.75 0 0 1 .428-1.318l5.56-.447 2.14-5.146A.75.75 0 0 1 12 2.25Z" />
     </svg>
   </div>

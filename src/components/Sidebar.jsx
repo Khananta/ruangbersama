@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, PanelLeftClose, PanelLeftOpen, Sun, Moon } from 'lucide-react';
+import { X, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sparkles, Square } from 'lucide-react';
 import { LOCAL_PROFILES } from '../lib/supabaseClient';
 import {
   StarLogoBadge,
@@ -41,6 +41,15 @@ export const Sidebar = ({
     return 'light';
   });
 
+  const [styleMode, setStyleMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem('ruang_bersama_style') === 'old' ? 'old' : 'gradient';
+      } catch (e) {}
+    }
+    return 'gradient';
+  });
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -49,6 +58,15 @@ export const Sidebar = ({
       } catch (e) {}
     }
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      document.documentElement.classList.toggle('style-old', styleMode === 'old');
+      try {
+        localStorage.setItem('ruang_bersama_style', styleMode);
+      } catch (e) {}
+    }
+  }, [styleMode]);
 
   const mainNavItems = [
     { id: 'dashboard', label: 'Habit', icon: SparkleSolidIcon },
@@ -297,6 +315,50 @@ export const Sidebar = ({
                     <span className="text-xs block">Tema Gelap</span>
                     <span className={`text-[10px] block mt-0.5 ${theme === 'dark' ? 'text-sky-100' : 'text-slate-400'}`}>
                       Nuansa gelap
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Style Selector: Gradient vs Old */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-700 block">
+                Gaya Tampilan
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setStyleMode('gradient')}
+                  className={`p-3.5 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
+                    styleMode === 'gradient'
+                      ? 'glossy-blue font-semibold'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 font-medium'
+                  }`}
+                >
+                  <Sparkles className={`w-4 h-4 ${styleMode === 'gradient' ? 'text-white' : 'text-slate-400'}`} />
+                  <div className="text-center">
+                    <span className="text-xs block">Gradient</span>
+                    <span className={`text-[10px] block mt-0.5 ${styleMode === 'gradient' ? 'text-sky-100' : 'text-slate-400'}`}>
+                      Aksen glossy
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStyleMode('old')}
+                  className={`p-3.5 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
+                    styleMode === 'old'
+                      ? 'glossy-blue font-semibold'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 font-medium'
+                  }`}
+                >
+                  <Square className={`w-4 h-4 ${styleMode === 'old' ? 'text-white' : 'text-slate-400'}`} />
+                  <div className="text-center">
+                    <span className="text-xs block">Old</span>
+                    <span className={`text-[10px] block mt-0.5 ${styleMode === 'old' ? 'text-sky-100' : 'text-slate-400'}`}>
+                      Biru polos flat
                     </span>
                   </div>
                 </button>

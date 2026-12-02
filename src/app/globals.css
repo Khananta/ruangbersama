@@ -301,3 +301,36 @@ html.dark ::-webkit-scrollbar-track {
 html.dark ::-webkit-scrollbar-thumb {
   background: #334155;
 }
+
+/* ── Old Flat Style Overrides (html.style-old) ── */
+html.style-old .glossy-blue {
+  background-color: #0284C7 !important;
+  border-color: #0284C7 !important;
+  box-shadow: none !important;
+}
+html.style-old .glossy-blue:hover {
+  background-color: #0369A1 !important;
+  border-color: #0369A1 !important;
+}
+
+html.style-old .glossy-red {
+  background: #E11D48 !important;
+  border-color: #E11D48 !important;
+  box-shadow: none !important;
+}
+html.style-old .glossy-red:hover {
+  background: #BE123C !important;
+  border-color: #BE123C !important;
+}
+
+html.style-old .glossy-sky-soft {
+  background-color: #E0F2FE !important;
+  border-color: #BAE6FD !important;
+  box-shadow: none !important;
+}
+
+html.dark.style-old .glossy-sky-soft {
+  background-color: #0F2942 !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+  box-shadow: none !important;
+}

@@ -44,6 +44,18 @@ export default function Home() {
     }
   }, []);
 
+  // Restore theme & style mode on initial load (including LoginPage)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const savedTheme = localStorage.getItem('ruang_bersama_theme');
+        const savedStyle = localStorage.getItem('ruang_bersama_style');
+        document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+        document.documentElement.classList.toggle('style-old', savedStyle === 'old');
+      } catch (e) {}
+    }
+  }, []);
+
   // Restore auth session & active tab on initial load
   useEffect(() => {
     const restoreSession = async () => {
