@@ -37,10 +37,10 @@ export const Toast = ({ toast, onClose }) => {
         </div>
 
         <div className="flex-1 min-w-0">
-          <h4 className="text-xs font-bold tracking-tight">
+          <h4 className="text-xs font-semibold tracking-tight">
             {toast.title || (isSuccess ? 'Berhasil' : isError ? 'Peringatan' : 'Informasi')}
           </h4>
-          <p className="text-xs text-stone-200 mt-0.5 leading-snug">
+          <p className="text-xs text-stone-200 mt-1 leading-snug font-normal">
             {toast.message}
           </p>
         </div>

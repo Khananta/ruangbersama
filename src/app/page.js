@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/Navbar';
+import { Sidebar } from '../components/Sidebar';
 import { DualDashboard } from '../components/DualDashboard';
 import { DailyTasks } from '../components/DailyTasks';
+import { TaskManagerView } from '../components/TaskManagerView';
 import { SharedCalendar } from '../components/SharedCalendar';
 import { WeeklyEvaluation } from '../components/WeeklyEvaluation';
 import { AnalyticsView } from '../components/AnalyticsView';
@@ -27,6 +29,8 @@ export default function Home() {
   const [editingEvent, setEditingEvent] = useState(null);
   const [selectedEventDate, setSelectedEventDate] = useState(null);
   const [toast, setToast] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Tab change with persistence
   const setActiveTab = useCallback((tab) => {
@@ -46,7 +50,7 @@ export default function Home() {
       try {
         // Restore active tab
         const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
-        if (savedTab && ['dashboard', 'tasks', 'calendar', 'evaluation', 'analytics'].includes(savedTab)) {
+        if (savedTab && ['dashboard', 'tasks', 'assignments', 'calendar', 'evaluation', 'analytics'].includes(savedTab)) {
           setActiveTabState(savedTab);
         }
 
@@ -357,27 +361,45 @@ export default function Home() {
 
   // ── Main App ──
   return (
-    <div className="min-h-screen flex flex-col font-sans bg-[#FAFAFA] text-stone-900">
+    <div className="min-h-screen flex bg-[#F8FAFC] text-slate-800 font-sans selection:bg-sky-100 selection:text-sky-800">
 
       {/* Floating SweetAlert Toast */}
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <Navbar
+      {/* Modern Left Sidebar */}
+      <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         currentUser={currentUser}
         onLogout={handleLogout}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
 
-      <main className="flex-1 px-4 sm:px-8 max-w-7xl w-full mx-auto pb-24 md:pb-16 pt-[88px] sm:pt-[96px] md:pt-[96px]">
+      {/* Main Content Area Offset by Sidebar on Desktop */}
+      <div className={`flex-1 flex flex-col min-w-0 min-h-screen transition-[padding] duration-300 ease-in-out ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+        {/* Top Navbar */}
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        />
 
-        {/* Non-blocking sync indicator */}
-        {isLoading && (
-          <div className="fixed bottom-20 md:bottom-5 right-4 md:right-5 z-50 flex items-center gap-2 px-3 py-2 bg-white/90 backdrop-blur-md border border-sky-200 shadow-md rounded-full text-xs font-semibold text-sky-600 transition-all animate-pulse">
-            <div className="w-3.5 h-3.5 border-2 border-sky-300 border-t-sky-600 rounded-full animate-spin" />
-            <span>Menyelaraskan data...</span>
-          </div>
-        )}
+        <main className="flex-1 px-4 sm:px-8 py-6 w-full pt-20 pb-24 lg:pb-12">
+
+          {/* Non-blocking sync indicator */}
+          {isLoading && (
+            <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2 px-3 py-1.5 bg-white/95 backdrop-blur-md border border-sky-200 shadow-sm rounded-2xl text-xs font-semibold text-sky-700">
+              <div className="w-3.5 h-3.5 border-2 border-sky-300 border-t-sky-600 rounded-full animate-spin" />
+              <span>Menyelaraskan data...</span>
+            </div>
+          )}
 
         {/* 1. Habit Tab */}
         {activeTab === 'dashboard' && (
@@ -416,6 +438,19 @@ export default function Home() {
             onEditTask={handleEditDailyTask}
             onToggleTask={toggleDailyTask}
             onDeleteTask={handleDeleteDailyTask}
+            profiles={data.profiles}
+          />
+        )}
+
+        {/* 3. Tugas Kuliah Tab (Request 8) */}
+        {activeTab === 'assignments' && (
+          <TaskManagerView
+            assignments={data.college_assignments}
+            onAddAssignment={handleAddCollegeAssignment}
+            onEditAssignment={handleEditCollegeAssignment}
+            onToggleAssignment={handleToggleCollegeAssignment}
+            onDeleteAssignment={handleDeleteCollegeAssignment}
+            currentUser={currentUser}
             profiles={data.profiles}
           />
         )}
@@ -466,32 +501,33 @@ export default function Home() {
         )}
       </main>
 
-      {/* Modals */}
-      <AddHabitModal
-        isOpen={isAddHabitOpen}
-        onClose={() => {
-          setIsAddHabitOpen(false);
-          setEditingHabit(null);
-        }}
-        onAddHabit={handleAddHabit}
-        onEditHabit={handleEditHabit}
-        initialData={editingHabit}
-      />
+        {/* Modals */}
+        <AddHabitModal
+          isOpen={isAddHabitOpen}
+          onClose={() => {
+            setIsAddHabitOpen(false);
+            setEditingHabit(null);
+          }}
+          onAddHabit={handleAddHabit}
+          onEditHabit={handleEditHabit}
+          initialData={editingHabit}
+        />
 
-      <AddEventModal
-        isOpen={isAddEventOpen}
-        onClose={() => {
-          setIsAddEventOpen(false);
-          setEditingEvent(null);
-        }}
-        onAddEvent={handleAddAgendaEvent}
-        onEditEvent={handleEditAgendaEvent}
-        initialData={editingEvent}
-        initialDate={selectedEventDate}
-        existingEvents={data.agenda_events}
-        currentUser={currentUser}
-        profiles={data.profiles}
-      />
+        <AddEventModal
+          isOpen={isAddEventOpen}
+          onClose={() => {
+            setIsAddEventOpen(false);
+            setEditingEvent(null);
+          }}
+          onAddEvent={handleAddAgendaEvent}
+          onEditEvent={handleEditAgendaEvent}
+          initialData={editingEvent}
+          initialDate={selectedEventDate}
+          existingEvents={data.agenda_events}
+          currentUser={currentUser}
+          profiles={data.profiles}
+        />
+      </div>
 
     </div>
   );

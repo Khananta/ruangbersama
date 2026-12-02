@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Plus, ChevronLeft, ChevronRight, Check, CheckCircle2, Trash2, Clock, Edit3 } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { LOCAL_PROFILES } from '../lib/supabaseClient';
 import { ConfirmModal } from './ConfirmModal';
+import { CalendarSolidIcon, ClockSolidIcon, EditSolidIcon, TrashSolidIcon } from './SolidIcons';
 
 // Helper: Format Date object to local YYYY-MM-DD string safely without UTC offset shift
 const toLocalDateString = (d) => {
@@ -61,21 +62,21 @@ export const SharedCalendar = ({
     return acc;
   }, {});
 
-  // Resolve creator name
-  const getCreatorName = (createdBy) => {
-    if (!createdBy) return 'Bersama';
-    const u1 = profiles?.user1;
-    const u2 = profiles?.user2;
-    if (u1 && (u1.id === createdBy || u1.email?.toLowerCase().includes(String(createdBy).toLowerCase()))) return u1.name;
-    if (u2 && (u2.id === createdBy || u2.email?.toLowerCase().includes(String(createdBy).toLowerCase()))) return u2.name;
-    const allProfiles = Object.values(LOCAL_PROFILES);
-    const found = allProfiles.find((p) => p.id === createdBy || p.email?.toLowerCase().includes(String(createdBy).toLowerCase()));
-    if (found) return found.name;
-    return 'Bersama';
+  const getCreatorName = (userId) => {
+    if (!userId) return 'Pasangan';
+    const uid = String(userId);
+    if (profiles?.user1 && (String(profiles.user1.id) === uid || profiles.user1.email?.toLowerCase().includes('khanif'))) {
+      return profiles.user1.name || 'Khanif';
+    }
+    if (profiles?.user2 && (String(profiles.user2.id) === uid || profiles.user2.email?.toLowerCase().includes('arum'))) {
+      return profiles.user2.name || 'Arum';
+    }
+    return uid.includes('khanif') ? 'Khanif' : uid.includes('arum') ? 'Arum' : 'Pasangan';
   };
 
   const userEmail = currentUser?.email?.toLowerCase() || '';
-  const isUser1 = (currentUser?.id && profiles?.user1?.id === currentUser?.id) ||
+  const myId = currentUser?.id || null;
+  const isUser1 = (myId && profiles?.user1?.id === myId) || 
                   (userEmail && profiles?.user1?.email?.toLowerCase() === userEmail) ||
                   userEmail.includes('khanif');
   const myProfile = isUser1 ? (profiles?.user1 || { name: 'Khanif' }) : (profiles?.user2 || { name: 'Arum' });
@@ -104,218 +105,185 @@ export const SharedCalendar = ({
   });
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="w-full space-y-5 font-sans">
 
-      {/* Header */}
-      <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-bento flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-11 h-11 rounded-2xl bg-sky-600 flex items-center justify-center text-white shrink-0 shadow-sm">
-            <CalendarIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-stone-900">Agenda & Kalender 📅</h2>
-            <p className="text-xs text-stone-400 mt-0.5">
-              Tandai jadwal dan rencana aktivitas bersama.
-            </p>
-          </div>
+      {/* ── CLEAN HEADER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
+            Kalender &amp; Agenda
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Tandai jadwal dan rencana aktivitas bersama secara terstruktur
+          </p>
         </div>
 
-        {/* Legend & Add Button (Stacked vertically on mobile) */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          {/* Legend */}
-          <div className="flex items-center justify-center gap-3 text-xs bg-stone-50 px-4 py-2.5 rounded-2xl border border-stone-200 shadow-sm">
-            <span className="flex items-center gap-1.5 font-semibold text-sky-600">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block" />
-              Bersama
-            </span>
-            <span className="w-px h-4 bg-stone-200" />
-            <span className="flex items-center gap-1.5 font-semibold text-stone-500">
-              <span className="w-2.5 h-2.5 rounded-full bg-stone-400 inline-block" />
-              Pribadi
-            </span>
-          </div>
-
-          <button
-            onClick={() => onOpenAddEvent(selectedDate >= todayStr ? selectedDate : todayStr)}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm active:scale-[0.98] transition-all whitespace-nowrap w-full sm:w-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Agenda</span>
-          </button>
-        </div>
+        <button
+          onClick={() => onOpenAddEvent(selectedDate >= todayStr ? selectedDate : todayStr)}
+          className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl glossy-blue font-medium text-xs transition-all duration-150 active:translate-y-[1px] whitespace-nowrap self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4 stroke-[2]" />
+          <span>Tambah agenda</span>
+        </button>
       </div>
 
       {/* Calendar + Sidebar Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
-        {/* Calendar Grid */}
-        <div className="lg:col-span-2 p-6 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-4">
-          
-          {/* Month Navigation */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-stone-100 gap-3">
-            <div>
-              <h3 className="font-bold text-lg text-stone-900">
-                {monthNames[month]} {year}
-              </h3>
-              <p className="text-[11px] text-stone-400">Klik tanggal untuk melihat atau menambah agenda</p>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              {/* Direct date picker to jump anywhere */}
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    const parsed = parseLocalDateString(e.target.value);
-                    setCurrentDate(parsed);
-                    setSelectedDate(e.target.value);
-                  }
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-50 border border-stone-200 text-stone-700 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer"
-                title="Lompat ke tanggal tertentu"
-              />
-
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={handlePrevMonth}
-                  className="p-2 rounded-xl hover:bg-stone-100 text-stone-500 border border-stone-200 transition-colors"
-                  title="Bulan sebelumnya"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={handleNextMonth}
-                  className="p-2 rounded-xl hover:bg-stone-100 text-stone-500 border border-stone-200 transition-colors"
-                  title="Bulan berikutnya"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+        {/* Calendar Grid (8 cols) */}
+        <div className="lg:col-span-8 p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
+          <div className="space-y-4">
+            {/* Month Navigation */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+              <div>
+                <h3 className="font-semibold text-base sm:text-lg text-slate-900 leading-tight">
+                  {monthNames[month]} {year}
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">Pilih tanggal untuk melihat atau menambah agenda</p>
               </div>
 
-              {/* Hari Ini Button */}
-              {(!isSelectedToday || currentDate.getMonth() !== new Date().getMonth() || currentDate.getFullYear() !== new Date().getFullYear()) && (
-                <button
-                  onClick={handleToday}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition-all whitespace-nowrap"
-                >
-                  Hari Ini
-                </button>
-              )}
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      const parsed = parseLocalDateString(e.target.value);
+                      setCurrentDate(parsed);
+                      setSelectedDate(e.target.value);
+                    }
+                  }}
+                  className="h-9 px-3 rounded-xl text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer tabular-nums"
+                  title="Lompat ke tanggal tertentu"
+                />
+
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handlePrevMonth}
+                    className="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 flex items-center justify-center transition-colors"
+                    title="Bulan sebelumnya"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={handleNextMonth}
+                    className="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 flex items-center justify-center transition-colors"
+                    title="Bulan berikutnya"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {(!isSelectedToday || currentDate.getMonth() !== new Date().getMonth() || currentDate.getFullYear() !== new Date().getFullYear()) && (
+                  <button
+                    onClick={handleToday}
+                    className="h-9 px-3.5 rounded-xl text-xs font-medium glossy-blue transition-all duration-150 active:translate-y-[1px] whitespace-nowrap"
+                  >
+                    Hari ini
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Day Labels */}
+            <div className="grid grid-cols-7 gap-1.5 text-center font-medium text-[11px] text-slate-400 py-1">
+              {dayLabels.map((d) => <span key={d}>{d}</span>)}
+            </div>
+
+            {/* Day Cells */}
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              {Array.from({ length: firstDayOfWeek }).map((_, i) => (
+                <div key={`blank-${i}`} className="h-14 sm:h-16" />
+              ))}
+
+              {Array.from({ length: daysInMonth }).map((_, i) => {
+                const d = i + 1;
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayEvents = eventsByDate[dateStr] || [];
+                const isToday = dateStr === todayStr;
+                const isSelected = dateStr === selectedDate;
+                const isPast = dateStr < todayStr;
+
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setSelectedDate(dateStr)}
+                    className={`h-14 sm:h-16 rounded-2xl p-2 flex flex-col justify-between items-start transition-all border text-left relative ${
+                      isSelected
+                        ? 'glossy-sky-soft border-sky-300'
+                        : isToday
+                        ? 'border-sky-300 bg-sky-50/50 text-slate-900'
+                        : isPast
+                        ? 'border-slate-100 bg-slate-50/40 text-slate-400 hover:bg-slate-50 hover:border-slate-200'
+                        : 'border-slate-200/70 bg-white hover:border-sky-300 hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`text-xs w-6 h-6 rounded-lg flex items-center justify-center font-semibold tabular-nums ${
+                        isSelected
+                          ? 'glossy-blue'
+                          : isToday
+                          ? 'bg-sky-100 text-sky-700'
+                          : ''
+                      }`}
+                    >
+                      {d}
+                    </span>
+
+                    {/* Dots for events */}
+                    <div className="flex items-center gap-1 w-full">
+                      {dayEvents.slice(0, 3).map((evt, idx) => (
+                        <span
+                          key={idx}
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            evt.category === 'together' ? 'bg-sky-600' : 'bg-slate-400'
+                          }`}
+                          title={evt.title}
+                        />
+                      ))}
+                      {dayEvents.length > 3 && (
+                        <span className="text-[10px] text-slate-400 font-medium leading-none tabular-nums">
+                          +{dayEvents.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Day Labels */}
-          <div className="grid grid-cols-7 gap-1 text-center font-bold text-[10px] text-stone-400 uppercase tracking-wider py-1">
-            {dayLabels.map((d) => <span key={d}>{d}</span>)}
-          </div>
-
-          {/* Day Cells */}
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            {/* Blank cells for offset */}
-            {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-              <div key={`blank-${i}`} className="h-14 sm:h-16 rounded-2xl bg-stone-50/30" />
-            ))}
-
-            {Array.from({ length: daysInMonth }).map((_, i) => {
-              const dayNum = i + 1;
-              const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-              const dayEvents = eventsByDate[dateStr] || [];
-              const isToday = dateStr === todayStr;
-              const isPast = dateStr < todayStr;
-              const isSelected = dateStr === selectedDate;
-
-              return (
-                <button
-                  type="button"
-                  key={dateStr}
-                  onClick={() => setSelectedDate(dateStr)}
-                  className={`h-14 sm:h-16 p-1.5 sm:p-2 rounded-2xl border transition-all flex flex-col justify-between text-left cursor-pointer ${
-                    isSelected
-                      ? 'ring-2 ring-sky-500 border-sky-500 bg-sky-50/70 shadow-md scale-[1.02] z-10'
-                      : isToday
-                      ? 'bg-sky-50/50 border-2 border-sky-400 shadow-sm hover:bg-sky-50'
-                      : isPast
-                      ? 'bg-stone-50/50 border-stone-100 hover:border-stone-300 hover:bg-white'
-                      : 'bg-white border-stone-200 hover:border-sky-300 hover:bg-sky-50/20'
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <span
-                      className={`text-xs font-semibold ${
-                        isSelected
-                          ? 'w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[10px] font-bold shadow-sm'
-                          : isToday
-                          ? 'w-5 h-5 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center text-[10px] font-bold'
-                          : isPast
-                          ? 'text-stone-300'
-                          : 'text-stone-700'
-                      }`}
-                    >
-                      {dayNum}
-                    </span>
-                    {/* Hide event count badge on mobile to keep cells clean and uncluttered */}
-                    {dayEvents.length > 0 && (
-                      <span className={`hidden sm:inline-block text-[9px] font-bold px-1 rounded-md ${
-                        isSelected ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-800'
-                      }`}>
-                        {dayEvents.length}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Dot indicator on mobile when events exist */}
-                  {dayEvents.length > 0 && (
-                    <div className="flex sm:hidden items-center justify-center gap-0.5 mt-auto">
-                      {dayEvents.slice(0, 3).map((evt, dotIdx) => (
-                        <span
-                          key={dotIdx}
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            evt.category === 'together' ? 'bg-sky-500' : 'bg-stone-400'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Event pills on desktop */}
-                  <div className="hidden sm:block space-y-0.5 overflow-hidden w-full">
-                    {dayEvents.slice(0, 2).map((evt) => (
-                      <div
-                        key={evt.id}
-                        className={`text-[9px] font-semibold truncate px-1.5 py-0.5 rounded-lg ${
-                          evt.is_completed
-                            ? 'line-through opacity-60 bg-stone-100 text-stone-400'
-                            : evt.category === 'together'
-                            ? 'bg-sky-100/90 text-sky-800 border border-sky-200'
-                            : 'bg-stone-100 text-stone-600 border border-stone-200'
-                        }`}
-                        title={`${evt.title}${evt.time ? ` (${evt.time})` : ''}`}
-                      >
-                        {evt.time && <span className="font-bold mr-0.5">{evt.time}</span>}
-                        {evt.title}
-                      </div>
-                    ))}
-                  </div>
-                </button>
-              );
-            })}
+          {/* Quiet Legend Footer */}
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5 font-medium text-slate-600">
+                <span className="w-2 h-2 rounded-full bg-sky-600 inline-block" />
+                Agenda bersama
+              </span>
+              <span className="flex items-center gap-1.5 font-medium text-slate-500">
+                <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />
+                Jadwal pribadi
+              </span>
+            </div>
+            <span className="hidden sm:inline tabular-nums">
+              {events.length} agenda tercatat
+            </span>
           </div>
         </div>
 
-        {/* ── Sidebar: Selected Day Detail + All Events ── */}
-        <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-4 flex flex-col justify-between">
+        {/* ── Sidebar: Selected Day Detail + All Events (4 cols) ── */}
+        <div className="lg:col-span-4 p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-4 flex flex-col justify-between">
           
           <div className="space-y-4">
-            {/* View Switcher Tabs */}
-            <div className="flex items-center p-1 bg-stone-100 rounded-2xl border border-stone-200 text-xs font-semibold">
+            {/* View Switcher Tabs: Consistent glossy-blue active pill, no (0) count */}
+            <div className="inline-flex w-full p-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setViewMode('selected')}
                 className={`flex-1 py-1.5 rounded-xl transition-all text-center ${
                   viewMode === 'selected'
-                    ? 'bg-white text-sky-600 font-bold shadow-sm border border-sky-100'
-                    : 'text-stone-500 hover:text-stone-800'
+                    ? 'glossy-blue'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Hari Terpilih
@@ -325,29 +293,38 @@ export const SharedCalendar = ({
                 onClick={() => setViewMode('all')}
                 className={`flex-1 py-1.5 rounded-xl transition-all text-center ${
                   viewMode === 'all'
-                    ? 'bg-white text-sky-600 font-bold shadow-sm border border-sky-100'
-                    : 'text-stone-500 hover:text-stone-800'
+                    ? 'glossy-blue'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Semua Agenda ({events.length})
+                Semua
               </button>
             </div>
 
             {/* ── View 1: Selected Day Details ── */}
             {viewMode === 'selected' && (
               <div className="space-y-3">
-                <div className="border-b border-stone-100 pb-3 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600">
-                      {isSelectedToday ? '📅 Hari Ini' : isSelectedPast ? '🔒 Tanggal Berlalu' : '📅 Jadwal Mendatang'}
+                {/* Highlight Card: Matches Progres Tugas (.glossy-sky-soft) for Hari Ini / Jadwal Mendatang */}
+                <div className={`p-3.5 rounded-2xl space-y-1.5 ${
+                  isSelectedPast
+                    ? 'bg-slate-50 border border-slate-200/80'
+                    : 'glossy-sky-soft'
+                }`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-xl ${
+                      isSelectedPast
+                        ? 'bg-slate-200/80 text-slate-600'
+                        : 'glossy-blue'
+                    }`}>
+                      {isSelectedToday ? 'Hari ini' : isSelectedPast ? 'Tanggal berlalu' : 'Jadwal mendatang'}
                     </span>
                     {isSelectedPast && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-500 border border-stone-200">
-                        Read Only
+                      <span className="text-[10px] font-medium text-slate-400">
+                        Hanya lihat
                       </span>
                     )}
                   </div>
-                  <h4 className="font-bold text-stone-900 text-sm">
+                  <h4 className="font-semibold text-slate-900 text-sm">
                     {formattedSelectedDate}
                   </h4>
                 </div>
@@ -357,23 +334,25 @@ export const SharedCalendar = ({
                   <button
                     type="button"
                     onClick={() => onOpenAddEvent(selectedDate)}
-                    className="w-full py-2 px-3 rounded-xl border border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 text-sky-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                    className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:border-sky-300 hover:bg-sky-50/50 text-sky-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Agenda di Tanggal Ini</span>
+                    <Plus className="w-3.5 h-3.5 stroke-[2]" />
+                    <span>Tambah agenda di tanggal ini</span>
                   </button>
                 )}
 
                 {/* List of events on selected date */}
-                <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                   {selectedDateEvents.length === 0 ? (
-                    <div className="text-center py-10 rounded-2xl bg-stone-50 border border-dashed border-stone-200 space-y-1">
-                      <p className="text-2xl">🌱</p>
-                      <p className="text-xs font-semibold text-stone-600">
+                    <div className="text-center py-10 rounded-2xl bg-slate-50/70 border border-dashed border-slate-200 space-y-1.5">
+                      <div className="w-9 h-9 mx-auto rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
+                        <CalendarSolidIcon className="w-4 h-4" />
+                      </div>
+                      <p className="text-xs font-medium text-slate-600">
                         {isSelectedPast ? 'Tidak ada agenda di hari ini' : 'Belum ada agenda di tanggal ini'}
                       </p>
-                      <p className="text-[10px] text-stone-400">
-                        {isSelectedPast ? 'Tanggal sudah berlalu' : 'Klik tombol di atas untuk menambah'}
+                      <p className="text-[10px] text-slate-400">
+                        {isSelectedPast ? 'Tanggal sudah berlalu' : 'Pilih tombol di atas untuk menambah'}
                       </p>
                     </div>
                   ) : (
@@ -385,104 +364,102 @@ export const SharedCalendar = ({
                       return (
                         <div
                           key={evt.id}
-                          className={`p-3.5 rounded-2xl border transition-all ${
+                          className={`relative p-3.5 rounded-2xl border transition-colors duration-150 overflow-hidden ${
                             evt.is_completed
-                              ? 'bg-stone-50/70 border-stone-200 opacity-80'
+                              ? 'bg-white border-sky-300/80 shadow-xs'
                               : isSelectedPast
-                              ? 'bg-stone-50/70 border-stone-200 opacity-80'
-                              : isTogether
-                              ? 'bg-sky-50/60 border-sky-200'
-                              : 'bg-stone-50 border-stone-200'
+                              ? 'bg-slate-50/70 border-slate-200 opacity-80'
+                              : 'bg-white border-slate-200/80 hover:border-sky-300 shadow-xs'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                  isTogether ? 'bg-sky-600 text-white' : 'bg-stone-200 text-stone-600'
-                                }`}
-                              >
-                                {isTogether ? 'Bersama' : 'Pribadi'}
-                              </span>
-
-                              {evt.time && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {evt.time}
-                                </span>
-                              )}
-
-                              {evt.is_completed && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">
-                                  ✓ Terlaksana
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Actions: Checkmark Toggle, Edit & Delete */}
-                            <div className="flex items-center gap-1.5">
-                              {/* Checkmark Toggle */}
-                              {onToggleEvent && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onToggleEvent(evt.id, !evt.is_completed);
-                                  }}
-                                  className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
-                                    evt.is_completed
-                                      ? 'bg-sky-600 text-white shadow-sm'
-                                      : 'border border-stone-300 bg-white hover:border-sky-400 text-stone-400'
-                                  }`}
-                                  title={evt.is_completed ? 'Tandai belum terlaksana' : 'Tandai terlaksana'}
-                                >
-                                  {evt.is_completed ? (
-                                    <Check className="w-3.5 h-3.5 stroke-[3] text-white" />
-                                  ) : (
-                                    <Check className="w-3.5 h-3.5 stroke-[2] opacity-0 hover:opacity-50" />
-                                  )}
-                                </button>
-                              )}
-
-                              {canDelete && (
-                                <>
-                                  {onEditEvent && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onEditEvent(evt)}
-                                      className="text-stone-300 hover:text-sky-600 transition-colors p-1 rounded-lg hover:bg-sky-50"
-                                      title="Edit agenda"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                  {onDeleteEvent && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeletingEvent(evt)}
-                                      className="text-stone-300 hover:text-red-500 transition-colors p-1 rounded-lg hover:bg-red-50"
-                                      title="Hapus agenda"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                            </div>
+                          {/* Flowing Soft Glossy Sky Fill Layer when completed */}
+                          <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none" aria-hidden="true">
+                            <div
+                              className={`absolute inset-0 glossy-sky-soft rounded-2xl origin-left transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                evt.is_completed ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
+                              }`}
+                            />
                           </div>
 
-                          <h5 className={`text-sm font-semibold mt-2 ${
-                            evt.is_completed ? 'line-through text-stone-400' : 'text-stone-900'
-                          }`}>
-                            {evt.title}
-                          </h5>
-                          {evt.notes && (
-                            <p className="text-[11px] text-stone-500 mt-1">{evt.notes}</p>
-                          )}
+                          <div className="relative z-10">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`text-[10px] font-medium px-2 py-0.5 rounded-xl ${
+                                    isTogether ? 'glossy-blue' : 'bg-slate-100 text-slate-600 border border-slate-200/80'
+                                  }`}
+                                >
+                                  {isTogether ? 'Bersama' : 'Pribadi'}
+                                </span>
 
-                          <div className="mt-2 pt-2 border-t border-stone-200/50 text-[10px] text-stone-400 flex items-center justify-between">
-                            <span>Dibuat: {creatorName}</span>
-                            {isSelectedPast && <span className="text-stone-400 italic">Arsip</span>}
+                                {evt.time && (
+                                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1">
+                                    <ClockSolidIcon className="w-3 h-3" />
+                                    {evt.time}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Actions: Checkmark Toggle, Edit & Delete */}
+                              <div className="flex items-center gap-1">
+                                {onToggleEvent && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onToggleEvent(evt.id, !evt.is_completed);
+                                    }}
+                                    className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all shrink-0 ${
+                                      evt.is_completed
+                                        ? 'glossy-blue'
+                                        : 'border border-slate-300 bg-white hover:border-sky-400 text-slate-400'
+                                    }`}
+                                    title={evt.is_completed ? 'Tandai belum terlaksana' : 'Tandai terlaksana'}
+                                  >
+                                    {evt.is_completed && (
+                                      <Check className="w-3.5 h-3.5 stroke-[2.5] text-white" />
+                                    )}
+                                  </button>
+                                )}
+
+                                {canDelete && (
+                                  <>
+                                    {onEditEvent && (
+                                      <button
+                                        type="button"
+                                        onClick={() => onEditEvent(evt)}
+                                        className="text-slate-400 hover:text-sky-600 transition-colors p-1.5 rounded-xl hover:bg-sky-50"
+                                        title="Edit agenda"
+                                      >
+                                        <EditSolidIcon className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    {onDeleteEvent && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingEvent(evt)}
+                                        className="text-slate-400 hover:text-red-500 transition-colors p-1.5 rounded-xl hover:bg-red-50"
+                                        title="Hapus agenda"
+                                      >
+                                        <TrashSolidIcon className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            <h5 className="text-sm font-semibold mt-2 text-slate-900">
+                              {evt.title}
+                            </h5>
+                            {evt.notes && (
+                              <p className="text-[11px] text-slate-500 mt-1">{evt.notes}</p>
+                            )}
+
+                            <div className="mt-2 pt-2 border-t border-slate-200/50 text-[10px] text-slate-400 flex items-center justify-between">
+                              <span>Dibuat: {creatorName}</span>
+                              {isSelectedPast && <span className="italic">Arsip</span>}
+                            </div>
                           </div>
                         </div>
                       );
@@ -496,9 +473,11 @@ export const SharedCalendar = ({
             {viewMode === 'all' && (
               <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
                 {allSorted.length === 0 ? (
-                  <div className="text-center py-10">
-                    <p className="text-2xl mb-2">📭</p>
-                    <p className="text-xs text-stone-400">Belum ada agenda terdaftar.</p>
+                  <div className="text-center py-10 rounded-2xl bg-slate-50/70 border border-dashed border-slate-200 space-y-1.5">
+                    <div className="w-9 h-9 mx-auto rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
+                      <CalendarSolidIcon className="w-4 h-4" />
+                    </div>
+                    <p className="text-xs font-medium text-slate-500">Belum ada agenda terdaftar</p>
                   </div>
                 ) : (
                   allSorted.map((evt) => {
@@ -516,111 +495,111 @@ export const SharedCalendar = ({
                           setCurrentDate(parsed);
                           setViewMode('selected');
                         }}
-                        className={`p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-sky-300 ${
+                        className={`relative p-3.5 rounded-2xl border transition-colors duration-150 cursor-pointer overflow-hidden ${
                           evt.is_completed
-                            ? 'opacity-70 bg-stone-50 border-stone-200'
+                            ? 'bg-white border-sky-300/80 shadow-xs'
                             : isPastEvt
-                            ? 'opacity-60 bg-stone-50 border-stone-200'
-                            : isTogether
-                            ? 'bg-sky-50/60 border-sky-200'
-                            : 'bg-stone-50 border-stone-200'
+                            ? 'opacity-65 bg-slate-50 border-slate-200'
+                            : 'bg-white border-slate-200/80 hover:border-sky-300 shadow-xs'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                isTogether ? 'bg-sky-600 text-white' : 'bg-stone-200 text-stone-600'
-                              }`}
-                            >
-                              {isTogether ? 'Bersama' : 'Pribadi'}
-                            </span>
-
-                            {evt.time && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {evt.time}
-                              </span>
-                            )}
-
-                            {evt.is_completed && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">
-                                ✓ Terlaksana
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] font-bold text-stone-500">
-                              {parseLocalDateString(evt.date).toLocaleDateString('id-ID', {
-                                day: 'numeric',
-                                month: 'short',
-                              })}
-                            </span>
-
-                            {/* Checkmark Toggle */}
-                            {onToggleEvent && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onToggleEvent(evt.id, !evt.is_completed);
-                                }}
-                                className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0 ${
-                                  evt.is_completed
-                                    ? 'bg-sky-600 text-white shadow-sm'
-                                    : 'border border-stone-300 bg-white hover:border-sky-400 text-stone-400'
-                                }`}
-                                title={evt.is_completed ? 'Tandai belum terlaksana' : 'Tandai terlaksana'}
-                              >
-                                {evt.is_completed && <Check className="w-3 h-3 stroke-[3] text-white" />}
-                              </button>
-                            )}
-
-                            {canDelete && (
-                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                {onEditEvent && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onEditEvent(evt);
-                                    }}
-                                    className="text-stone-300 hover:text-sky-600 transition-colors p-0.5"
-                                    title="Edit agenda"
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                                {onDeleteEvent && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setDeletingEvent(evt);
-                                    }}
-                                    className="text-stone-300 hover:text-red-500 transition-colors p-0.5"
-                                    title="Hapus agenda"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
+                        <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none" aria-hidden="true">
+                          <div
+                            className={`absolute inset-0 glossy-sky-soft rounded-2xl origin-left transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              evt.is_completed ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
+                            }`}
+                          />
                         </div>
 
-                        <h5 className={`text-sm font-semibold mt-2 ${
-                          evt.is_completed ? 'line-through text-stone-400' : 'text-stone-900'
-                        }`}>
-                          {evt.title}
-                        </h5>
-                        {evt.notes && (
-                          <p className="text-[11px] text-stone-500 mt-1">{evt.notes}</p>
-                        )}
+                        <div className="relative z-10">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`text-[10px] font-medium px-2 py-0.5 rounded-xl ${
+                                  isTogether ? 'glossy-blue' : 'bg-slate-100 text-slate-600 border border-slate-200/80'
+                                }`}
+                              >
+                                {isTogether ? 'Bersama' : 'Pribadi'}
+                              </span>
 
-                        <div className="mt-2 pt-2 border-t border-stone-200/50 text-[10px] text-stone-400">
-                          Dibuat oleh: {creatorName}
+                              {evt.time && (
+                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1">
+                                  <ClockSolidIcon className="w-3 h-3" />
+                                  {evt.time}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {parseLocalDateString(evt.date).toLocaleDateString('id-ID', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                })}
+                              </span>
+
+                              {/* Checkmark Toggle */}
+                              {onToggleEvent && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onToggleEvent(evt.id, !evt.is_completed);
+                                  }}
+                                  className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all shrink-0 ${
+                                    evt.is_completed
+                                      ? 'glossy-blue'
+                                      : 'border border-slate-300 bg-white hover:border-sky-400 text-slate-400'
+                                  }`}
+                                  title={evt.is_completed ? 'Tandai belum terlaksana' : 'Tandai terlaksana'}
+                                >
+                                  {evt.is_completed && <Check className="w-3 h-3 stroke-[2.5] text-white" />}
+                                </button>
+                              )}
+
+                              {canDelete && (
+                                <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                                  {onEditEvent && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onEditEvent(evt);
+                                      }}
+                                      className="text-slate-400 hover:text-sky-600 transition-colors p-1 rounded-xl"
+                                      title="Edit agenda"
+                                    >
+                                      <EditSolidIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  {onDeleteEvent && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDeletingEvent(evt);
+                                      }}
+                                      className="text-slate-400 hover:text-red-500 transition-colors p-1 rounded-xl"
+                                      title="Hapus agenda"
+                                    >
+                                      <TrashSolidIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <h5 className="text-sm font-semibold mt-2 text-slate-900">
+                            {evt.title}
+                          </h5>
+                          {evt.notes && (
+                            <p className="text-[11px] text-slate-500 mt-1">{evt.notes}</p>
+                          )}
+
+                          <div className="mt-2 pt-2 border-t border-slate-200/50 text-[10px] text-slate-400">
+                            Dibuat oleh: {creatorName}
+                          </div>
                         </div>
                       </div>
                     );
@@ -644,9 +623,9 @@ export const SharedCalendar = ({
             setDeletingEvent(null);
           }
         }}
-        title="Hapus Agenda? 🗑️"
+        title="Hapus agenda"
         message={`Apakah kamu yakin ingin menghapus agenda "${deletingEvent?.title}"?`}
-        confirmText="Ya, Hapus Agenda"
+        confirmText="Hapus agenda"
         cancelText="Batal"
       />
     </div>

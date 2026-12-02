@@ -423,7 +423,7 @@ export const BirthdaySurpriseModal = ({ isOpen, onClose }) => {
               <button
                 onClick={() => setIsPlayingMusic(!isPlayingMusic)}
                 title={isPlayingMusic ? 'Matikan musik' : 'Putar musik'}
-                className="w-9 h-9 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition-all active:scale-90"
+                className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition-all active:scale-90"
               >
                 {isPlayingMusic ? (
                   <Volume2 className="w-4 h-4 text-white animate-pulse" />
@@ -434,7 +434,7 @@ export const BirthdaySurpriseModal = ({ isOpen, onClose }) => {
 
               <button
                 onClick={onClose}
-                className="w-9 h-9 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition-all active:scale-90"
+                className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition-all active:scale-90"
                 title="Tutup popup"
               >
                 <X className="w-4 h-4" />
@@ -447,7 +447,7 @@ export const BirthdaySurpriseModal = ({ isOpen, onClose }) => {
             <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/20 text-xs">
               <button
                 onClick={() => setStage('cake')}
-                className="px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold flex items-center gap-1.5 transition-all active:scale-95"
+                className="px-3.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-white font-semibold flex items-center gap-1.5 transition-all active:scale-95"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Lihat Kue 3D Lagi 🎂</span>
@@ -661,10 +661,10 @@ export const BirthdaySurpriseModal = ({ isOpen, onClose }) => {
 
             </div>
 
-            {/* Action Button: Tiup Lilin */}
+            {/* Action Button: Tiup Lilin: rounded-full */}
             <button
               onClick={handleBlowCandleAndReveal}
-              className="flex items-center gap-2.5 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-sky-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-rose-300/40 transition-all active:scale-95 group"
+              className="flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-sky-500 hover:opacity-95 text-white font-semibold text-sm shadow-lg shadow-rose-300/40 transition-all active:scale-95 group"
             >
               <Flame className="w-4 h-4 text-amber-200 animate-pulse" />
               <span>Tiup Lilin & Buka Kado Spesial</span>
@@ -698,7 +698,7 @@ export const BirthdaySurpriseModal = ({ isOpen, onClose }) => {
                   setIsCandleLit(true);
                   setStage('cake');
                 }}
-                className="px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white text-[10px] font-bold text-amber-800 border border-amber-200 shrink-0 transition-colors"
+                className="px-3 py-1 rounded-full bg-white/80 hover:bg-white text-[10px] font-semibold text-amber-800 border border-amber-200 shrink-0 transition-colors"
               >
                 Tiup Lagi 🕯️
               </button>

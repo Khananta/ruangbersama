@@ -85,23 +85,22 @@ export const AddDailyTaskModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm font-sans animate-fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-stone-200 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm font-sans animate-fade-in">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden animate-scale-up">
 
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-stone-100 flex items-center justify-between">
+        {/* Header (No left icon) */}
+        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
-              <CheckSquare className="w-5 h-5 text-sky-600" />
+            <h3 className="text-base font-semibold text-slate-900">
               {initialData ? 'Edit Kegiatan Harian' : 'Tambah Kegiatan Harian'}
             </h3>
-            <p className="text-xs text-stone-400 mt-0.5">
+            <p className="text-xs text-slate-400 mt-0.5">
               {initialData ? 'Perbarui jadwal atau detail kegiatan' : 'Catat daftar aktivitas atau to-do hari ini'}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -110,7 +109,7 @@ export const AddDailyTaskModal = ({
         {/* Body */}
         <div className="px-6 py-5 space-y-4">
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+            <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
               {errorMessage}
             </div>
           )}
@@ -119,7 +118,7 @@ export const AddDailyTaskModal = ({
 
             {/* Title */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 block">Nama Kegiatan / To-Do</label>
+              <label className="text-xs font-semibold text-slate-700 block">Nama Kegiatan / To-Do</label>
               <input
                 type="text"
                 required
@@ -127,15 +126,15 @@ export const AddDailyTaskModal = ({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Belanja bahan masakan, Meeting project..."
                 autoFocus
-                className="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
+                className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
               />
             </div>
 
             {/* Date & Time */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-stone-700 block flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-stone-400" />
+                <label className="text-xs font-semibold text-slate-700 block flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   <span>Tanggal</span>
                 </label>
                 <input
@@ -143,20 +142,20 @@ export const AddDailyTaskModal = ({
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
+                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-stone-700 block flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-stone-400" />
+                <label className="text-xs font-semibold text-slate-700 block flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
                   <span>Jam (opsional)</span>
                 </label>
                 <input
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
+                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
                 />
               </div>
             </div>
@@ -165,21 +164,21 @@ export const AddDailyTaskModal = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 pb-6 flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+        <div className="px-6 pb-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 transition-colors font-sans"
+            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 transition-colors font-sans"
           >
             Batal
           </button>
           <button
             type="submit"
             form="add-daily-task-form"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all font-sans"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl glossy-blue text-xs font-medium transition-all duration-150 active:translate-y-[1px] font-sans"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Simpan Kegiatan</span>
+            <Plus className="w-3.5 h-3.5 stroke-[2]" />
+            <span>{initialData ? 'Simpan perubahan' : 'Simpan kegiatan'}</span>
           </button>
         </div>
       </div>

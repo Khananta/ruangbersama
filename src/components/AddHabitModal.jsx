@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, ChevronDown } from 'lucide-react';
 
 // Emoji icon options — grouped for easy selection
 const EMOJI_ICONS = [
@@ -92,23 +92,22 @@ export const AddHabitModal = ({ isOpen, onClose, onAddHabit, onEditHabit, initia
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm font-sans animate-fade-in">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-stone-200 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm font-sans animate-fade-in">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden animate-scale-up">
         
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-stone-100 flex items-center justify-between">
+        {/* Header (Point 10: No left icon on title) */}
+        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
-              <span className="text-2xl">{selectedIcon}</span>
+            <h3 className="text-base font-semibold text-slate-900">
               {initialData ? 'Edit Habit' : 'Tambah Habit Baru'}
             </h3>
-            <p className="text-xs text-stone-400 mt-0.5">
+            <p className="text-xs text-slate-400 mt-0.5">
               {initialData ? 'Perbarui detail habit rutinmu' : 'Habit akan tersimpan ke akunmu'}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -120,7 +119,7 @@ export const AddHabitModal = ({ isOpen, onClose, onAddHabit, onEditHabit, initia
             
             {/* Title */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 block">Nama Habit</label>
+              <label className="text-xs font-semibold text-slate-700 block">Nama Habit</label>
               <input
                 type="text"
                 required
@@ -128,52 +127,52 @@ export const AddHabitModal = ({ isOpen, onClose, onAddHabit, onEditHabit, initia
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Minum Air Putih 2L, Baca Buku 15 Menit..."
                 autoFocus
-                className="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-colors font-sans"
               />
             </div>
 
-            {/* Category */}
+            {/* Category (Point 11: ChevronDown indicator) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 block">Kategori</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-sans appearance-none"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>{cat.label}</option>
-                ))}
-              </select>
+              <label className="text-xs font-semibold text-slate-700 block">Kategori</label>
+              <div className="relative">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-colors font-sans appearance-none cursor-pointer"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>{cat.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
-            {/* Emoji Icon Custom Input & Presets */}
+            {/* Emoji Icon Custom Input & Presets (Points 12 & 13) */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-stone-700 block">
-                  Icon Habit
-                </label>
-                <span className="text-[11px] text-sky-600 font-bold bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
-                  Icon: {selectedIcon}
-                </span>
-              </div>
+              <label className="text-xs font-semibold text-slate-700 block">
+                Icon Habit
+              </label>
 
-              {/* Custom Icon / Emoji text field */}
+              {/* Custom Icon / Emoji text field - exact same height (h-11) & clipped preview */}
               <div className="flex items-center gap-2">
-                <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-xl shrink-0">
-                  {selectedIcon || '🌿'}
+                <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden px-1">
+                  <span className="max-w-full truncate text-base leading-none text-slate-800">
+                    {selectedIcon || '🌿'}
+                  </span>
                 </div>
                 <input
                   type="text"
                   value={customEmoji}
                   onChange={handleCustomEmojiChange}
                   placeholder="Ketik emoji bebas di sini (cth: 🚀, 💻, 🐱)..."
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-sky-400 font-sans"
+                  className="flex-1 h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 font-sans"
                 />
               </div>
 
               {/* Presets Grid */}
               <div className="pt-1">
-                <p className="text-[10px] text-stone-400 font-semibold mb-1.5 uppercase tracking-wider">
+                <p className="text-[11px] text-slate-400 font-medium mb-1.5">
                   Atau pilih dari preset cepat:
                 </p>
                 <div className="grid grid-cols-6 gap-1.5">
@@ -188,10 +187,10 @@ export const AddHabitModal = ({ isOpen, onClose, onAddHabit, onEditHabit, initia
                           setSelectedIcon(item.emoji);
                           setCustomEmoji(item.emoji);
                         }}
-                        className={`h-9 w-full flex items-center justify-center rounded-xl border text-base transition-all ${
+                        className={`h-9 w-full flex items-center justify-center rounded-xl border text-base transition-colors ${
                           isSelected
-                            ? 'border-sky-400 bg-sky-50 ring-2 ring-sky-200 scale-105'
-                            : 'border-stone-200 bg-stone-50 hover:bg-stone-100 hover:border-stone-300'
+                            ? 'border-sky-400 bg-sky-50 ring-2 ring-sky-200'
+                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300'
                         }`}
                       >
                         {item.emoji}
@@ -204,22 +203,22 @@ export const AddHabitModal = ({ isOpen, onClose, onAddHabit, onEditHabit, initia
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 pb-6 flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+        {/* Footer (Point 14: Gradient biru & rounded-xl matching other buttons) */}
+        <div className="px-6 pb-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 transition-colors font-sans"
+            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 transition-colors font-sans"
           >
             Batal
           </button>
           <button
             type="submit"
             form="add-habit-form"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all font-sans"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl glossy-blue text-xs font-medium transition-all duration-150 active:translate-y-[1px] font-sans"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{initialData ? 'Simpan Perubahan' : 'Simpan Habit'}</span>
+            <Plus className="w-3.5 h-3.5 stroke-[2]" />
+            <span>{initialData ? 'Simpan perubahan' : 'Simpan habit'}</span>
           </button>
         </div>
       </div>

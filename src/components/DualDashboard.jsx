@@ -3,19 +3,23 @@
 import React, { useState, useMemo } from 'react';
 import { HabitCard } from './HabitCard';
 import { PartnerHabitCard } from './PartnerHabitCard';
-import { CollegeAssignments } from './CollegeAssignments';
 import { DailyMessageModal } from './DailyMessageModal';
-import { Plus, Sparkles, Heart, CheckCircle2, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Send, MessageSquareHeart, Edit3, Check } from 'lucide-react';
+import { 
+  Plus, 
+  Sparkles, 
+  Heart, 
+  CheckCircle2, 
+  ChevronLeft, 
+  ChevronRight, 
+  Send, 
+  MessageSquareHeart, 
+  Edit3,
+  Calendar as CalendarIcon,
+  Check
+} from 'lucide-react';
 import { LOCAL_PROFILES } from '../lib/supabaseClient';
 import { ConfirmModal } from './ConfirmModal';
-
-const QUICK_CHEERS = [
-  'Semangat ya hari ini! ❤️',
-  'Jangan lupa makan & minum air 🍱',
-  'Proud of you selalu! ✨',
-  'Kangen kamu 🥰',
-  'Semoga harimu lancar & indah! 🌸',
-];
+import { HeartSolidIcon, SendSolidIcon, CalendarSolidIcon } from './SolidIcons';
 
 // Helper: Format Date object to local YYYY-MM-DD string safely without UTC offset shift
 const toLocalDateString = (d) => {
@@ -32,14 +36,14 @@ const parseLocalDateString = (str) => {
   return new Date(year, month - 1, day);
 };
 
-// Build a dynamic 7-day strip centered on selected date
+// Build a dynamic 9-day strip centered on selected date
 const buildDateStrip = (centerDateStr) => {
   const center = parseLocalDateString(centerDateStr);
   const todayStr = toLocalDateString(new Date());
   const days = [];
   const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-  for (let offset = -3; offset <= 3; offset++) {
+  for (let offset = -4; offset <= 4; offset++) {
     const d = new Date(center);
     d.setDate(center.getDate() + offset);
     const dateStr = toLocalDateString(d);
@@ -65,16 +69,12 @@ export const DualDashboard = ({
   onDeleteHabit,
   saveDailyJournal,
   dailyJournals = [],
-  collegeAssignments = [],
-  onAddCollegeAssignment,
-  onEditCollegeAssignment,
-  onToggleCollegeAssignment,
-  onDeleteCollegeAssignment,
 }) => {
   const todayStr = toLocalDateString(new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(todayStr);
   const [isDailyMessageModalOpen, setIsDailyMessageModalOpen] = useState(false);
   const [deletingHabit, setDeletingHabit] = useState(null);
+  const [uncheckingHabit, setUncheckingHabit] = useState(null);
 
   const userEmail = currentUser?.email?.toLowerCase() || '';
   const myId = currentUser?.id || null;
@@ -103,7 +103,6 @@ export const DualDashboard = ({
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
   ];
 
-  // Navigation handlers
   const handlePrevDay = () => {
     const d = parseLocalDateString(selectedDateStr);
     d.setDate(d.getDate() - 1);
@@ -120,7 +119,7 @@ export const DualDashboard = ({
     setSelectedDateStr(todayStr);
   };
 
-  // Habits split - matching by real Supabase ID, profile ID, or email
+  // Helper: check if a habit belongs to the current user
   const isMyHabit = (h) => {
     const uid = String(h.user_id || '');
     return (effectiveMyId && uid === String(effectiveMyId)) ||
@@ -129,45 +128,41 @@ export const DualDashboard = ({
            (!isKhanif && (uid === 'afc77284-caab-413b-be18-38f14ca07fc2' || uid.includes('arum') || uid.startsWith('2222')));
   };
 
-  const isPartnerHabit = (h) => !isMyHabit(h);
+  const myHabits = habits.filter(isMyHabit);
+  const partnerHabits = habits.filter((h) => !isMyHabit(h));
 
-  const PAGE_SIZE = 10;
-  const [myHabitsPage, setMyHabitsPage] = useState(1);
-  const [partnerHabitsPage, setPartnerHabitsPage] = useState(1);
-
-  const myHabits = (habits || []).filter(isMyHabit);
-  const partnerHabits = (habits || []).filter(isPartnerHabit);
-
-  const myTotalPages = Math.max(1, Math.ceil(myHabits.length / PAGE_SIZE));
-  const partnerTotalPages = Math.max(1, Math.ceil(partnerHabits.length / PAGE_SIZE));
-
-  const validMyPage = Math.min(myHabitsPage, myTotalPages);
-  const validPartnerPage = Math.min(partnerHabitsPage, partnerTotalPages);
-
-  const pagedMyHabits = myHabits.slice((validMyPage - 1) * PAGE_SIZE, validMyPage * PAGE_SIZE);
-  const pagedPartnerHabits = partnerHabits.slice((validPartnerPage - 1) * PAGE_SIZE, validPartnerPage * PAGE_SIZE);
-
-  // Completed for selected date
-  const isMyLog = (l) => {
-    const uid = String(l.user_id || '');
+  // Helper: check if a log is for current user on the selected date
+  const isMyLogForDate = (log) => {
+    if (log.completed_at !== selectedDateStr) return false;
+    const uid = String(log.user_id || '');
     return (effectiveMyId && uid === String(effectiveMyId)) ||
            (myProfile?.id && uid === String(myProfile.id)) ||
            (isKhanif && (uid === 'e258766b-78f3-43e0-8901-0ae225c75cc3' || uid.includes('khanif') || uid.startsWith('1111'))) ||
            (!isKhanif && (uid === 'afc77284-caab-413b-be18-38f14ca07fc2' || uid.includes('arum') || uid.startsWith('2222')));
   };
 
-  const myCompletedIds = (habitLogs || [])
-    .filter((l) => isMyLog(l) && l.completed_at === selectedDateStr)
+  const isPartnerLogForDate = (log) => {
+    if (log.completed_at !== selectedDateStr) return false;
+    return !isMyLogForDate(log);
+  };
+
+  const myCompletedIds = habitLogs
+    .filter(isMyLogForDate)
     .map((l) => String(l.habit_id));
 
-  const partnerCompletedIds = (habitLogs || [])
-    .filter((l) => !isMyLog(l) && l.completed_at === selectedDateStr)
+  const partnerCompletedIds = habitLogs
+    .filter(isPartnerLogForDate)
     .map((l) => String(l.habit_id));
 
-  const myProgress = myHabits.length > 0 ? Math.round((myCompletedIds.length / myHabits.length) * 100) : 0;
-  const partnerProgress = partnerHabits.length > 0 ? Math.round((partnerCompletedIds.length / partnerHabits.length) * 100) : 0;
+  const myProgress = myHabits.length > 0
+    ? Math.round((myCompletedIds.length / myHabits.length) * 100)
+    : 0;
 
-  // Resolve daily message for current user and partner on selected date
+  const partnerProgress = partnerHabits.length > 0
+    ? Math.round((partnerCompletedIds.length / partnerHabits.length) * 100)
+    : 0;
+
+  // Resolve daily message
   const isMyJournal = (j) => {
     const uid = String(j.user_id || '');
     return (effectiveMyId && uid === String(effectiveMyId)) ||
@@ -192,414 +187,440 @@ export const DualDashboard = ({
   const today = parseLocalDateString(todayStr);
   const isSelectedToday = selectedDateStr === todayStr;
 
-  // Calculate day difference for max 2 days editability
-  // diffDays: 0 = Today, 1 = Yesterday, 2 = 2 days ago, >= 3 = older (locked), < 0 = future (locked)
   const diffDays = Math.round((today.getTime() - selectedDate.getTime()) / (1000 * 3600 * 24));
   const canToggleHabit = diffDays >= 0 && diffDays <= 2;
 
-  return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 font-sans">
+  const totalCombinedHabits = myHabits.length + partnerHabits.length;
+  const totalCombinedCompleted = myCompletedIds.length + partnerCompletedIds.length;
+  const combinedProgress = totalCombinedHabits > 0
+    ? Math.round((totalCombinedCompleted / totalCombinedHabits) * 100)
+    : 0;
 
-      {/* ── TOP HEADER CARD with Icon ── */}
-      <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-bento flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-11 h-11 rounded-2xl bg-sky-600 flex items-center justify-center text-white shrink-0 shadow-sm">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-stone-900">
-              {isSelectedToday ? `Hi ${myProfile.name}! 👋` : `${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}, ${selectedDate.getFullYear()}`}
-            </h2>
-            <p className="text-xs text-stone-400 mt-0.5">
-              Bangun kebiasaan baik dan pantau konsistensi bersama setiap hari.
-            </p>
-          </div>
+  // 7-day consistency for the logged-in user ending on selectedDateStr
+  const weeklyStats = useMemo(() => {
+    const end = parseLocalDateString(selectedDateStr);
+    const dateSet = new Set();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(end);
+      d.setDate(end.getDate() - i);
+      dateSet.add(toLocalDateString(d));
+    }
+    const myHabitIdSet = new Set(myHabits.map((h) => String(h.id)));
+    const completedSet = new Set();
+    habitLogs.forEach((log) => {
+      if (dateSet.has(log.completed_at) && myHabitIdSet.has(String(log.habit_id))) {
+        const uid = String(log.user_id || '');
+        const belongsToMe =
+          (effectiveMyId && uid === String(effectiveMyId)) ||
+          (myProfile?.id && uid === String(myProfile.id)) ||
+          (isKhanif && (uid === 'e258766b-78f3-43e0-8901-0ae225c75cc3' || uid.includes('khanif') || uid.startsWith('1111'))) ||
+          (!isKhanif && (uid === 'afc77284-caab-413b-be18-38f14ca07fc2' || uid.includes('arum') || uid.startsWith('2222')));
+        if (belongsToMe) {
+          completedSet.add(`${log.completed_at}_${log.habit_id}`);
+        }
+      }
+    });
+    const expected = myHabits.length * 7;
+    const rate = expected > 0 ? Math.round((completedSet.size / expected) * 100) : 0;
+    return { completed: completedSet.size, expected, rate };
+  }, [selectedDateStr, myHabits, habitLogs, effectiveMyId, myProfile?.id, isKhanif]);
+
+  return (
+    <div className="w-full space-y-5 font-sans">
+
+      {/* ── CLEAN HEADER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
+            {isSelectedToday ? 'Kebiasaan Hari Ini' : 'Riwayat Kebiasaan'}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Pantau konsistensi dan perkembangan ritme harian berdua
+          </p>
         </div>
 
-        {/* Top Header Action Button */}
         <button
           onClick={onOpenAddHabit}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm active:scale-[0.98] transition-all whitespace-nowrap w-full sm:w-auto justify-center"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl glossy-blue font-medium text-xs transition-all duration-150 active:translate-y-[1px] whitespace-nowrap self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" />
-          <span>Tambah Habit</span>
+          <Plus className="w-4 h-4 stroke-[2]" />
+          <span>Tambah habit</span>
         </button>
       </div>
 
-      {/* ── TOP PROGRESS ROW (Side-by-Side Progress Cards) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        
-        {/* Progress Kamu */}
-        <div className="p-5 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-600 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-sky-600" />
-              Progress Kamu
+      {/* ── TOP BENTO KPI ROW (4 Unified Cards, Active User Leftmost in Blue Gradient) ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1 (Leftmost - Active Logged-In Account): Soft Glossy 3D Sky Cushion (Matches Checked Habit) */}
+        <div className="p-5 rounded-2xl glossy-sky-soft flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-sky-800 truncate">
+              Progress {myProfile.name}
             </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-sky-50 text-sky-600 border border-sky-200">
-              {myProgress}%
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-xl glossy-blue tabular-nums shrink-0">
+              {myCompletedIds.length}/{myHabits.length}
             </span>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-stone-900">{myCompletedIds.length} <span className="text-sm font-normal text-stone-400">/ {myHabits.length} selesai</span></span>
-            <span className="text-xs text-stone-400">{myHabits.length - myCompletedIds.length} tersisa</span>
-          </div>
-          <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-sky-600 rounded-full transition-all duration-500"
-              style={{ width: `${myProgress}%` }}
-            />
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-slate-900 tabular-nums">{myProgress}%</span>
+              <span className="text-xs text-slate-600">selesai hari ini</span>
+            </div>
+            <div className="w-full h-2 bg-white/85 border border-sky-200/80 rounded-full overflow-hidden mt-2.5 p-[1px]">
+              <div className="h-full bg-sky-600 rounded-full transition-[width] duration-300" style={{ width: `${myProgress}%` }} />
+            </div>
           </div>
         </div>
 
-        {/* Progress Pasangan */}
-        <div className="p-5 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-              <Heart className="w-4 h-4 text-sky-500" />
+        {/* Card 2: Partner Progress */}
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-600 truncate">
               Progress {partnerProfile.name}
             </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-stone-100 text-stone-600 border border-stone-200">
-              {partnerProgress}%
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-xl bg-slate-100 text-slate-600 tabular-nums shrink-0">
+              {partnerCompletedIds.length}/{partnerHabits.length}
             </span>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-stone-900">{partnerCompletedIds.length} <span className="text-sm font-normal text-stone-400">/ {partnerHabits.length} selesai</span></span>
-            <span className="text-xs text-stone-400">{partnerHabits.length - partnerCompletedIds.length} tersisa</span>
-          </div>
-          <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-stone-400 rounded-full transition-all duration-500"
-              style={{ width: `${partnerProgress}%` }}
-            />
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-slate-900 tabular-nums">{partnerProgress}%</span>
+              <span className="text-xs text-slate-500">selesai hari ini</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+              <div className="h-full bg-sky-600 rounded-full transition-[width] duration-300" style={{ width: `${partnerProgress}%` }} />
+            </div>
           </div>
         </div>
 
+        {/* Card 3: Sinergi Berdua (Unified font size & layout) */}
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-600 truncate">
+              Sinergi berdua
+            </span>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-xl bg-slate-100 text-slate-600 tabular-nums shrink-0">
+              {totalCombinedCompleted}/{totalCombinedHabits}
+            </span>
+          </div>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-slate-900 tabular-nums">{combinedProgress}%</span>
+              <span className="text-xs text-slate-500">pencapaian bersama</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+              <div className="h-full bg-sky-600 rounded-full transition-[width] duration-300" style={{ width: `${combinedProgress}%` }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Konsistensi 7 Hari */}
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-600 truncate">
+              Konsistensi 7 hari
+            </span>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-xl bg-slate-100 text-slate-600 tabular-nums shrink-0">
+              {weeklyStats.completed}/{weeklyStats.expected}
+            </span>
+          </div>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-slate-900 tabular-nums">{weeklyStats.rate}%</span>
+              <span className="text-xs text-slate-500">rata-rata mingguan</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+              <div className="h-full bg-sky-600 rounded-full transition-[width] duration-300" style={{ width: `${weeklyStats.rate}%` }} />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* ── MAIN BENTO GRID ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* ── SCHEDULE / 7-DAY DATE NAVIGATOR (Enhanced Visual & Progress Dots) ── */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-600 flex items-center justify-center shrink-0">
+              <CalendarSolidIcon className="w-4 h-4" />
+            </div>
+            <span className="text-sm font-semibold text-slate-900">
+              {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+            </span>
+            {!canToggleHabit && (
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200">
+                Riwayat terkunci (hanya lihat)
+              </span>
+            )}
+          </div>
 
-        {/* ── MAIN HABIT CHECKLIST (8 cols) ── */}
-        <div className="lg:col-span-8 space-y-6">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <input
+              type="date"
+              value={selectedDateStr}
+              onChange={(e) => e.target.value && setSelectedDateStr(e.target.value)}
+              className="h-9 px-3 rounded-2xl text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer transition-colors"
+              title="Pilih tanggal langsung dari kalender"
+            />
 
-          <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-5">
+            <div className="inline-flex items-center rounded-2xl border border-slate-200 bg-slate-50/80 p-0.5">
+              <button
+                onClick={handlePrevDay}
+                className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white hover:shadow-2xs text-slate-600 transition-all"
+                title="Hari sebelumnya"
+              >
+                <ChevronLeft className="w-4 h-4 stroke-[1.75]" />
+              </button>
+              <button
+                onClick={handleNextDay}
+                className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white hover:shadow-2xs text-slate-600 transition-all"
+                title="Hari berikutnya"
+              >
+                <ChevronRight className="w-4 h-4 stroke-[1.75]" />
+              </button>
+            </div>
 
-            {/* Date Strip Header with Calendar Filter & Quick Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
-              <div>
-                <h3 className="font-bold text-stone-900 text-base sm:text-lg leading-tight">
-                  Daftar Habit Harian
-                </h3>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs font-semibold text-stone-400">
-                    {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-                  </span>
-                  {!canToggleHabit && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                      🔒 Riwayat &gt;2 hari (Read-Only)
-                    </span>
-                  )}
-                </div>
-              </div>
+            {!isSelectedToday && (
+              <button
+                onClick={handleToday}
+                className="h-9 px-3.5 rounded-2xl text-xs font-medium glossy-blue transition-all duration-150 active:translate-y-[1px] whitespace-nowrap"
+              >
+                Hari ini
+              </button>
+            )}
+          </div>
+        </div>
 
-              {/* Navigation Controls: Date Picker + Prev/Next + Hari Ini Button */}
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                {/* Direct Calendar Date Input Picker */}
-                <input
-                  type="date"
-                  value={selectedDateStr}
-                  onChange={(e) => e.target.value && setSelectedDateStr(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-50 border border-stone-200 text-stone-700 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer"
-                  title="Pilih tanggal langsung dari kalender"
-                />
+        {/* 9-Day Strip with Real Progress Indicators */}
+        <div className="grid grid-cols-5 sm:grid-cols-9 gap-2">
+          {dateStrip.map((item) => {
+            const dayLogsCount = habitLogs.filter((l) => {
+              if (l.completed_at !== item.dateStr) return false;
+              const uid = String(l.user_id || '');
+              return (
+                (effectiveMyId && uid === String(effectiveMyId)) ||
+                (myProfile?.id && uid === String(myProfile.id)) ||
+                (isKhanif && (uid === 'e258766b-78f3-43e0-8901-0ae225c75cc3' || uid.includes('khanif') || uid.startsWith('1111'))) ||
+                (!isKhanif && (uid === 'afc77284-caab-413b-be18-38f14ca07fc2' || uid.includes('arum') || uid.startsWith('2222')))
+              );
+            }).length;
+            const dayPct = myHabits.length > 0 ? Math.min(100, Math.round((dayLogsCount / myHabits.length) * 100)) : 0;
 
-                {/* Day Prev/Next Buttons */}
+            return (
+              <button
+                key={item.dateStr}
+                onClick={() => setSelectedDateStr(item.dateStr)}
+                className={`py-2.5 px-1.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 border text-xs transition-all duration-150 ${
+                  item.isSelected
+                    ? 'glossy-blue font-semibold active:translate-y-[1px]'
+                    : item.isToday
+                    ? 'bg-sky-50/70 border-sky-200 text-sky-800 hover:bg-sky-100/70 font-semibold shadow-2xs'
+                    : 'bg-white border-slate-200/80 text-slate-600 hover:border-sky-300 hover:bg-sky-50/30 font-medium shadow-2xs'
+                }`}
+              >
                 <div className="flex items-center gap-1">
-                  <button
-                    onClick={handlePrevDay}
-                    className="p-1.5 rounded-xl hover:bg-stone-100 text-stone-600 border border-stone-200 transition-colors"
-                    title="Hari sebelumnya"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={handleNextDay}
-                    className="p-1.5 rounded-xl hover:bg-stone-100 text-stone-600 border border-stone-200 transition-colors"
-                    title="Hari berikutnya"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Hari Ini Button (Appears when not today) */}
-                {!isSelectedToday && (
-                  <button
-                    onClick={handleToday}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition-all whitespace-nowrap"
-                  >
-                    Hari Ini
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 7-Day Dynamic Date Strip */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-              {dateStrip.map((item) => (
-                <button
-                  key={item.dateStr}
-                  onClick={() => setSelectedDateStr(item.dateStr)}
-                  className={`py-2.5 rounded-2xl flex flex-col items-center gap-1 border text-xs transition-all ${
-                    item.isSelected
-                      ? 'bg-sky-600 text-white border-sky-600 shadow-sm font-bold scale-[1.02]'
-                      : item.isToday
-                      ? 'bg-sky-50 border-sky-300 text-sky-700 font-semibold'
-                      : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                  }`}
-                >
-                  <span className="text-[10px] uppercase opacity-75">{item.day}</span>
-                  <span className="text-sm font-bold">{item.date}</span>
-                  {item.isToday && !item.isSelected && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-600" />
+                  <span className={`text-[10px] ${item.isSelected ? 'text-sky-100' : 'text-slate-400'}`}>
+                    {item.day}
+                  </span>
+                  {item.isToday && (
+                    <span className={`w-1.5 h-1.5 rounded-full ${item.isSelected ? 'bg-white' : 'bg-sky-600'}`} />
                   )}
-                </button>
-              ))}
-            </div>
-
-            {/* ── MY HABITS SECTION ── */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-sky-600 flex items-center gap-1.5">
-                  <span>🏃</span>
-                  Habit Kamu — {myCompletedIds.length}/{myHabits.length} selesai
-                </h4>
-              </div>
-
-              {myHabits.length === 0 ? (
-                <div className="text-center py-10 rounded-2xl bg-stone-50 border border-dashed border-stone-200 space-y-2">
-                  <p className="text-2xl">🌱</p>
-                  <p className="text-xs font-semibold text-stone-600">Belum ada habit yang dibuat</p>
-                  <button
-                    onClick={onOpenAddHabit}
-                    className="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Habit Baru</span>
-                  </button>
                 </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {pagedMyHabits.map((habit) => (
-                      <HabitCard
-                        key={habit.id}
-                        habit={habit}
-                        isCompleted={myCompletedIds.includes(String(habit.id))}
-                        onToggle={(id) => onToggleHabit(id, myId, selectedDateStr)}
-                        onEdit={(h) => onOpenEditHabit && onOpenEditHabit(h)}
-                        onDelete={(h) => setDeletingHabit(h)}
-                        canToggle={canToggleHabit}
-                        isToday={isSelectedToday}
-                      />
-                    ))}
-                  </div>
+                <span className="text-[15px] font-semibold tabular-nums leading-none">
+                  {item.date}
+                </span>
+                {/* Mini Habit Completion Bar */}
+                <div className={`w-7 h-1 rounded-full overflow-hidden ${item.isSelected ? 'bg-white/25' : 'bg-slate-100'}`}>
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-300 ${
+                      item.isSelected ? 'bg-white' : dayPct > 0 ? 'bg-sky-500' : 'bg-transparent'
+                    }`}
+                    style={{ width: `${dayPct}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-                  {/* Pagination for My Habits */}
-                  {myTotalPages > 1 && (
-                    <div className="flex items-center justify-between pt-2 px-1 text-xs text-stone-500">
-                      <span>
-                        Menampilkan {((validMyPage - 1) * PAGE_SIZE) + 1} - {Math.min(validMyPage * PAGE_SIZE, myHabits.length)} dari {myHabits.length} habit
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setMyHabitsPage((prev) => Math.max(1, prev - 1))}
-                          disabled={validMyPage === 1}
-                          className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-medium"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" /> Prev
-                        </button>
-                        <span className="font-semibold text-stone-700">
-                          {validMyPage} / {myTotalPages}
-                        </span>
-                        <button
-                          onClick={() => setMyHabitsPage((prev) => Math.min(myTotalPages, prev + 1))}
-                          disabled={validMyPage === myTotalPages}
-                          className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-medium"
-                        >
-                          Next <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+      {/* ── HABIT VIEWS & DAILY NOTE ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            {/* Divider */}
-            <div className="border-t border-stone-100 pt-1" />
-
-            {/* ── PARTNER HABITS SECTION ── */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-                  <Heart className="w-3.5 h-3.5 text-sky-500" />
-                  Progress {partnerProfile?.name} — {partnerCompletedIds.length}/{partnerHabits.length} selesai
-                </h4>
-                <span className="text-[10px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-lg border border-stone-200">
-                  {partnerProgress}%
+        {/* ── HABIT CARDS (8 Cols) - Both User (Active) and Partner (Subdued) directly displayed ── */}
+        <div className="lg:col-span-8 space-y-5">
+          
+          {/* Section 1: Habit Kamu (Active / High Contrast) */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Habit Kamu
+                </h2>
+                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 tabular-nums">
+                  {myCompletedIds.length}/{myHabits.length} selesai
                 </span>
               </div>
-
-              {partnerHabits.length === 0 ? (
-                <div className="text-center py-8 rounded-2xl bg-stone-50 border border-dashed border-stone-200">
-                  <p className="text-xl mb-1">💤</p>
-                  <p className="text-xs text-stone-400">{partnerProfile?.name} belum memiliki habit</p>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {pagedPartnerHabits.map((habit) => (
-                      <PartnerHabitCard
-                        key={habit.id}
-                        habit={habit}
-                        isCompleted={partnerCompletedIds.includes(String(habit.id))}
-                        partnerName={partnerProfile?.name}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Pagination for Partner Habits */}
-                  {partnerTotalPages > 1 && (
-                    <div className="flex items-center justify-between pt-2 px-1 text-xs text-stone-500">
-                      <span>
-                        Menampilkan {((validPartnerPage - 1) * PAGE_SIZE) + 1} - {Math.min(validPartnerPage * PAGE_SIZE, partnerHabits.length)} dari {partnerHabits.length} habit
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setPartnerHabitsPage((prev) => Math.max(1, prev - 1))}
-                          disabled={validPartnerPage === 1}
-                          className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-medium"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" /> Prev
-                        </button>
-                        <span className="font-semibold text-stone-700">
-                          {validPartnerPage} / {partnerTotalPages}
-                        </span>
-                        <button
-                          onClick={() => setPartnerHabitsPage((prev) => Math.min(partnerTotalPages, prev + 1))}
-                          disabled={validPartnerPage === partnerTotalPages}
-                          className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-medium"
-                        >
-                          Next <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
             </div>
 
+            {myHabits.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-slate-50/70 border border-dashed border-slate-200 text-center space-y-2">
+                <div className="w-10 h-10 mx-auto rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
+                  <CheckCircle2 className="w-5 h-5 stroke-[1.5]" />
+                </div>
+                <p className="text-xs font-medium text-slate-600">Belum ada habit yang dibuat</p>
+                <button
+                  onClick={onOpenAddHabit}
+                  className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium shadow-xs inline-flex items-center gap-1.5 transition-colors duration-150"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2]" />
+                  <span>Tambah habit baru</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {myHabits.map((habit) => {
+                  const isHabitDone = myCompletedIds.includes(String(habit.id));
+                  return (
+                    <HabitCard
+                      key={habit.id}
+                      habit={habit}
+                      isCompleted={isHabitDone}
+                      onToggle={(id) => {
+                        if (isHabitDone) {
+                          setUncheckingHabit(habit);
+                        } else {
+                          onToggleHabit(id, myId, selectedDateStr);
+                        }
+                      }}
+                      onEdit={(h) => onOpenEditHabit && onOpenEditHabit(h)}
+                      onDelete={(h) => setDeletingHabit(h)}
+                      canToggle={canToggleHabit}
+                      isToday={isSelectedToday}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Section 2: Habit Pasangan (Subdued/Muted yet monitorable) */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/70 opacity-85 hover:opacity-100 transition-opacity duration-200 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-sm font-semibold text-slate-700">
+                  Habit {partnerProfile.name}
+                </h2>
+                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-xl bg-white text-slate-500 border border-slate-200 tabular-nums">
+                  {partnerCompletedIds.length}/{partnerHabits.length} selesai
+                </span>
+              </div>
+            </div>
+
+            {partnerHabits.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-white/70 border border-dashed border-slate-200 text-center space-y-2">
+                <div className="w-10 h-10 mx-auto rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
+                  <Heart className="w-5 h-5 stroke-[1.5]" />
+                </div>
+                <p className="text-xs text-slate-500">{partnerProfile.name} belum memiliki habit</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {partnerHabits.map((habit) => (
+                  <PartnerHabitCard
+                    key={habit.id}
+                    habit={habit}
+                    isCompleted={partnerCompletedIds.includes(String(habit.id))}
+                    partnerName={partnerProfile.name}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
         </div>
 
-        {/* ── SIDEBAR (4 cols): Pesan Pasangan, Tugas Kuliah, & Konsistensi ── */}
-        <div className="lg:col-span-4 space-y-6">
-
-          {/* 1. Daily Note (Pesan Singkat Harian Pasangan & Action Modal) */}
-          <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-bento space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <div>
-                <h3 className="font-bold text-stone-900 text-base flex items-center gap-1.5">
-                  <MessageSquareHeart className="w-4 h-4 text-sky-600" />
-                  Pesan dari Pasangan
-                </h3>
-                <p className="text-[11px] text-stone-400 mt-0.5">Catatan manis harian berdua</p>
+        {/* ── SIDEBAR: PESAN KESUKAANMU (4 Cols) ── */}
+        <div className="lg:col-span-4 space-y-4">
+          
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 aspect-square rounded-xl glossy-blue flex items-center justify-center shrink-0">
+                  <HeartSolidIcon className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900 text-sm leading-tight">
+                    Pesan kesukaanmu
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Catatan manis harian berdua</p>
+                </div>
               </div>
-              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${isSelectedToday ? 'bg-sky-100 text-sky-700' : 'bg-stone-100 text-stone-600'}`}>
-                {isSelectedToday ? 'Hari Ini' : `${selectedDate.getDate()} ${monthNames[selectedDate.getMonth()].slice(0, 3)}`}
+              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-xl shrink-0 ${isSelectedToday ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-600 border border-slate-200/70'}`}>
+                {isSelectedToday ? 'Hari ini' : `${selectedDate.getDate()} ${monthNames[selectedDate.getMonth()].slice(0, 3)}`}
               </span>
             </div>
 
-            {/* Tampilan Utama: Pesan dari Pasangan */}
+            {/* Pesan dari Pasangan (Matches Checked Habit .glossy-sky-soft when active) */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                  <span>💌</span> Dari {partnerProfile?.name || 'Pasangan'}
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-600">
+                  Dari {partnerProfile?.name || 'Pasangan'}
                 </span>
-                {partnerDailyMessage && (
-                  <span className="text-[10px] text-sky-600 font-semibold flex items-center gap-1">
-                    <Heart className="w-3 h-3 fill-sky-500 text-sky-500 inline" /> Ada pesan baru
-                  </span>
-                )}
               </div>
 
               {partnerDailyMessage?.content ? (
-                <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-100 shadow-sm relative space-y-1">
-                  <p className="text-xs text-stone-800 leading-relaxed font-medium italic whitespace-pre-wrap">
+                <div className="p-4 rounded-2xl glossy-sky-soft space-y-2">
+                  <p className="text-xs text-slate-800 leading-relaxed font-medium italic whitespace-pre-wrap">
                     "{partnerDailyMessage.content}"
                   </p>
-                  <p className="text-[10px] text-sky-700/70 text-right font-medium">
+                  <p className="text-[11px] text-sky-700 text-right font-semibold">
                     ~ {partnerProfile?.name}
                   </p>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-stone-50/80 border border-dashed border-stone-200 text-center space-y-1">
-                  <p className="text-lg">💌</p>
-                  <p className="text-[11px] text-stone-500 font-medium">
-                    Belum ada pesan dari {partnerProfile?.name || 'pasangan'} untuk tanggal ini
-                  </p>
-                  <p className="text-[10px] text-stone-400">
-                    Pesan yang dikirim {partnerProfile?.name} akan otomatis muncul di sini.
+                <div className="p-5 rounded-2xl bg-slate-50/60 border border-dashed border-slate-200 text-center space-y-2">
+                  <div className="w-9 h-9 mx-auto rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-slate-400">
+                    <HeartSolidIcon className="w-4 h-4" />
+                  </div>
+                  <p className="text-xs text-slate-500 font-medium">
+                    Belum ada pesan dari {partnerProfile?.name || 'pasangan'}
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Action Bar: Tulis / Ubah Pesan Kamu via Modal */}
-            <div className="pt-2 border-t border-stone-100">
+            {/* Pesan Kamu */}
+            <div className="pt-1">
               {myDailyMessage?.content ? (
-                <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2.5">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] text-stone-500 font-semibold block truncate">
-                      Pesanmu untuk {partnerProfile?.name}:
+                <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      Pesanmu untuk {partnerProfile?.name}
                     </span>
-                    <p className="text-xs text-stone-800 italic truncate mt-0.5">
-                      "{myDailyMessage.content}"
-                    </p>
+                    <button
+                      onClick={() => setIsDailyMessageModalOpen(true)}
+                      className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50/50 text-[11px] font-medium text-sky-700 shadow-2xs shrink-0 flex items-center gap-1 transition-colors duration-150"
+                    >
+                      <Edit3 className="w-3 h-3 stroke-[1.75]" />
+                      <span>Ubah</span>
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setIsDailyMessageModalOpen(true)}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-stone-200 hover:border-sky-300 text-xs font-bold text-sky-700 shadow-sm shrink-0 flex items-center gap-1 transition-all active:scale-95"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Ubah</span>
-                  </button>
+                  <p className="text-xs text-slate-800 leading-relaxed italic whitespace-pre-wrap">
+                    "{myDailyMessage.content}"
+                  </p>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => setIsDailyMessageModalOpen(true)}
-                  className="w-full py-2.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95"
+                  className="w-full py-2.5 px-4 rounded-xl glossy-blue text-xs font-medium transition-all duration-150 active:translate-y-[1px] flex items-center justify-center gap-2"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Tulis Pesan untuk {partnerProfile?.name || 'Pasangan'}</span>
+                  <SendSolidIcon className="w-3.5 h-3.5" />
+                  <span>Tulis pesan untuk {partnerProfile?.name || 'Pasangan'}</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* 2. List Tugas Kuliah (Simple Assignment Tracker) */}
-          <CollegeAssignments
-            assignments={collegeAssignments}
-            onAddAssignment={onAddCollegeAssignment}
-            onEditAssignment={onEditCollegeAssignment}
-            onToggleAssignment={onToggleCollegeAssignment}
-            onDeleteAssignment={onDeleteCollegeAssignment}
-            currentUser={currentUser}
-            profiles={profiles}
-          />
         </div>
 
       </div>
@@ -615,7 +636,7 @@ export const DualDashboard = ({
         isToday={isSelectedToday}
       />
 
-      {/* Confirmation Modal for deleting habit */}
+      {/* Confirmation Modal (Delete Habit) */}
       <ConfirmModal
         isOpen={Boolean(deletingHabit)}
         onClose={() => setDeletingHabit(null)}
@@ -625,10 +646,27 @@ export const DualDashboard = ({
             setDeletingHabit(null);
           }
         }}
-        title="Hapus Habit? 🗑️"
+        title="Hapus habit"
         message={`Apakah kamu yakin ingin menghapus habit "${deletingHabit?.title}"? Riwayat centang habit ini juga akan terhapus.`}
-        confirmText="Ya, Hapus Habit"
+        confirmText="Hapus habit"
         cancelText="Batal"
+      />
+
+      {/* Confirmation Modal (Uncheck Habit) */}
+      <ConfirmModal
+        isOpen={Boolean(uncheckingHabit)}
+        onClose={() => setUncheckingHabit(null)}
+        onConfirm={() => {
+          if (uncheckingHabit) {
+            onToggleHabit(uncheckingHabit.id, myId, selectedDateStr);
+            setUncheckingHabit(null);
+          }
+        }}
+        type="warning"
+        title="Batalkan aktivitas"
+        message={`Apakah kamu yakin untuk membatalkan aktivitas "${uncheckingHabit?.title}"?`}
+        confirmText="Ya, batalkan"
+        cancelText="Tidak"
       />
     </div>
   );

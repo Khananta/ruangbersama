@@ -1,108 +1,89 @@
 'use client';
 
-import React, { useState } from 'react';
-import { 
-  Leaf, 
-  Calendar, 
-  CheckSquare, 
-  ListTodo, 
-  Sparkles, 
-  LogOut, 
-  User, 
-  BarChart3
-} from 'lucide-react';
-import { LOCAL_PROFILES } from '../lib/supabaseClient';
+import React from 'react';
+import { Menu, LogOut } from 'lucide-react';
+import {
+  TasksSolidIcon,
+  StudySolidIcon,
+  CalendarSolidIcon,
+  SparkleSolidIcon,
+  JournalSolidIcon,
+  AnalyticsSolidIcon,
+} from './SolidIcons';
 
 export const Navbar = ({ 
   activeTab, 
   setActiveTab, 
-  currentUser,
   onLogout,
+  onToggleSidebar = () => {},
+  isSidebarCollapsed = false,
 }) => {
-  const userEmail = currentUser?.email?.toLowerCase() || '';
-
-  // Determine user profile name
-  const myProfile = LOCAL_PROFILES[userEmail] || {
-    name: currentUser?.user_metadata?.name || userEmail.split('@')[0] || 'User',
-  };
+  // Format today's date prominently in Indonesian
+  const today = new Date();
+  
+  const dayName = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(today);
+  const formattedFullDate = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(today);
 
   const navItems = [
-    { id: 'dashboard', label: 'Habit', shortLabel: 'Habit', icon: CheckSquare },
-    { id: 'tasks', label: 'Kegiatan Harian', shortLabel: 'Kegiatan', icon: ListTodo },
-    { id: 'calendar', label: 'Kalender', shortLabel: 'Kalender', icon: Calendar },
-    { id: 'evaluation', label: 'Refleksi', shortLabel: 'Refleksi', icon: Sparkles },
-    { id: 'analytics', label: 'Analitik', shortLabel: 'Analitik', icon: BarChart3 },
+    { id: 'dashboard', label: 'Habit', icon: SparkleSolidIcon },
+    { id: 'tasks', label: 'Kegiatan', icon: TasksSolidIcon },
+    { id: 'assignments', label: 'Tugas', icon: StudySolidIcon },
+    { id: 'calendar', label: 'Kalender', icon: CalendarSolidIcon },
+    { id: 'evaluation', label: 'Refleksi', icon: JournalSolidIcon },
+    { id: 'analytics', label: 'Analitik', icon: AnalyticsSolidIcon },
   ];
 
   return (
     <>
-      {/* ── Fixed Top Header (Desktop & Mobile) ── */}
-      <header className="fixed top-0 left-0 right-0 z-40 w-full px-4 sm:px-8 py-3 bg-white/95 backdrop-blur-md border-b border-stone-200/80 font-sans shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      {/* ── Fixed Top Header (Clean Reference Style) ── */}
+      <header className={`fixed top-0 right-0 left-0 z-20 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 font-sans transition-[left] duration-300 ease-in-out ${isSidebarCollapsed ? 'lg:left-20' : 'lg:left-64'}`}>
+        <div className="h-full px-4 sm:px-8 flex items-center justify-between gap-4">
 
-          {/* Left: Brand & Logo */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-sm shrink-0">
-              <Leaf className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div>
-              <h1 className="text-[14px] sm:text-[15px] font-bold text-stone-900 tracking-tight leading-tight">
-                Ruang Bersama
-              </h1>
-              <p className="text-[10px] sm:text-[11px] text-sky-600/80 font-medium hidden sm:block leading-tight">
-                Habit tracker & growth space
-              </p>
+          {/* Left: Hamburger (mobile) + Signature Calendar Date Badge */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onToggleSidebar}
+              className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              aria-label="Buka navigasi"
+            >
+              <Menu className="w-5 h-5 stroke-[1.75]" />
+            </button>
+
+            <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200/80 shadow-2xs">
+              <div className="w-7 h-7 rounded-lg glossy-blue flex items-center justify-center shrink-0">
+                <CalendarSolidIcon className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex items-center gap-2 text-xs sm:text-[13px]">
+                <span className="font-semibold text-sky-700">{dayName}</span>
+                <span className="w-1 h-1 rounded-full bg-slate-300" />
+                <span className="font-medium text-slate-900 tabular-nums">{formattedFullDate}</span>
+              </div>
             </div>
           </div>
 
-          {/* Center: Desktop Navigation Tabs (Hidden on Mobile) */}
-          <nav className="hidden md:flex items-center gap-1 p-1 bg-stone-100/80 rounded-2xl border border-stone-200/60">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                    isActive
-                      ? 'bg-white text-sky-600 shadow-sm border border-sky-100 font-bold'
-                      : 'text-stone-400 hover:text-stone-700'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-600' : ''}`} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right: Current User & Logout */}
+          {/* Right: Solid Red Glossy Logout Button */}
           <div className="flex items-center gap-2">
-            {/* Active User Pill */}
-            <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-700">
-              <User className="w-3.5 h-3.5 text-sky-600" />
-              <span className="max-w-[80px] sm:max-w-none truncate">{myProfile.name}</span>
-            </div>
-
-            {/* Logout button */}
             <button
               onClick={onLogout}
               title="Keluar Akun"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-stone-400 hover:text-sky-600 hover:bg-sky-50 border border-stone-200 hover:border-sky-200 transition-all text-xs font-semibold"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl glossy-red transition-all duration-150 active:translate-y-[1px] text-xs font-medium"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Keluar</span>
+              <LogOut className="w-3.5 h-3.5 stroke-[2]" />
+              <span>Keluar</span>
             </button>
           </div>
 
         </div>
       </header>
 
-      {/* ── Fixed Mobile Bottom Navigation Bar (Mobile App Style) ── */}
+      {/* ── Fixed Mobile Bottom Navigation Bar ── */}
       <nav 
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-stone-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-1.5 font-sans"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-1.5 font-sans shadow-xs"
       >
         <div className="flex items-center justify-around max-w-lg mx-auto">
           {navItems.map((item) => {
@@ -112,24 +93,21 @@ export const Navbar = ({
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all duration-200 ${
+                className={`flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-2xl transition-colors duration-150 ${
                   isActive
-                    ? 'text-sky-600 font-bold scale-105'
-                    : 'text-stone-400 font-medium hover:text-stone-600'
+                    ? 'text-sky-700 font-semibold'
+                    : 'text-slate-400 hover:text-slate-600 font-medium'
                 }`}
               >
-                <div className={`relative p-1 rounded-xl transition-all ${
-                  isActive ? 'bg-sky-50 text-sky-600' : 'text-stone-400'
+                <div className={`p-1.5 rounded-2xl transition-colors duration-150 ${
+                  isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400'
                 }`}>
-                  <Icon className="w-5 h-5 stroke-[2.2]" />
-                  {isActive && (
-                    <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-sky-600 rounded-full" />
-                  )}
+                  <Icon className="w-4 h-4" />
                 </div>
-                <span className={`text-[10px] tracking-tight mt-0.5 ${
-                  isActive ? 'font-bold text-sky-700' : 'text-stone-500'
+                <span className={`text-[9px] mt-0.5 truncate ${
+                  isActive ? 'text-sky-700 font-semibold' : 'text-slate-500'
                 }`}>
-                  {item.shortLabel}
+                  {item.label}
                 </span>
               </button>
             );

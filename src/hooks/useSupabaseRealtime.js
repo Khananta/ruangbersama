@@ -732,6 +732,29 @@ export const useSupabaseRealtime = (currentUser) => {
     const startDay = String(Math.min(28, (week_number - 1) * 7 + 1)).padStart(2, '0');
     const week_start = `${year}-${String(month + 1).padStart(2, '0')}-${startDay}`;
 
+    const parseGoalsJson = (raw) => {
+      if (!raw) return { u1: '', u2: '' };
+      if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && ('u1' in parsed || 'u2' in parsed)) {
+            return { u1: parsed.u1 || '', u2: parsed.u2 || '' };
+          }
+        } catch (e) {}
+      }
+      return { u1: String(raw), u2: '' };
+    };
+
+    const mergeGoals = (existingRaw, payload) => {
+      const prev = parseGoalsJson(existingRaw);
+      if (payload.goalsText !== undefined) {
+        const nextU1 = payload.isUser1 ? payload.goalsText : prev.u1;
+        const nextU2 = !payload.isUser1 ? payload.goalsText : prev.u2;
+        return JSON.stringify({ u1: (nextU1 || '').trim(), u2: (nextU2 || '').trim() });
+      }
+      return existingRaw || '';
+    };
+
     let localExisting = null;
 
     updateState((prev) => {
@@ -767,9 +790,7 @@ export const useSupabaseRealtime = (currentUser) => {
         reflection_user_2: !reflectionPayload.isUser1
           ? reflectionPayload.reflectionText
           : (reflectionPayload.reflection_user_2 !== undefined ? reflectionPayload.reflection_user_2 : existing.reflection_user_2),
-        goals_next_week: reflectionPayload.goals_next_week !== undefined && reflectionPayload.goals_next_week !== ''
-          ? reflectionPayload.goals_next_week
-          : existing.goals_next_week,
+        goals_next_week: mergeGoals(existing.goals_next_week, reflectionPayload),
         updated_at: new Date().toISOString(),
       };
 
@@ -807,9 +828,10 @@ export const useSupabaseRealtime = (currentUser) => {
         ? reflectionPayload.reflectionText
         : (dbExisting?.reflection_user_2 ?? localExisting?.reflection_user_2 ?? '');
 
-      const finalGoals = (reflectionPayload.goals_next_week !== undefined && reflectionPayload.goals_next_week !== '')
-        ? reflectionPayload.goals_next_week
-        : (dbExisting?.goals_next_week ?? localExisting?.goals_next_week ?? '');
+      const finalGoals = mergeGoals(
+        dbExisting?.goals_next_week ?? localExisting?.goals_next_week ?? '',
+        reflectionPayload
+      );
 
       const upsertData = {
         couple_id: DEFAULT_COUPLE_ID,
