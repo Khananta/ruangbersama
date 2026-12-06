@@ -19,7 +19,17 @@ import {
 } from 'lucide-react';
 import { LOCAL_PROFILES } from '../lib/supabaseClient';
 import { ConfirmModal } from './ConfirmModal';
-import { HeartSolidIcon, SendSolidIcon, CalendarSolidIcon } from './SolidIcons';
+import { HeartSolidIcon, SendSolidIcon, CalendarSolidIcon, ClockSolidIcon } from './SolidIcons';
+
+const formatMessageTime = (msg) => {
+  const ts = msg?.updated_at || msg?.created_at;
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+};
 
 // Helper: Format Date object to local YYYY-MM-DD string safely without UTC offset shift
 const toLocalDateString = (d) => {
@@ -572,9 +582,17 @@ export const DualDashboard = ({
                   <p className="text-xs text-slate-800 leading-relaxed font-medium italic whitespace-pre-wrap">
                     "{partnerDailyMessage.content}"
                   </p>
-                  <p className="text-[11px] text-sky-700 text-right font-semibold">
-                    ~ {partnerProfile?.name}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    {formatMessageTime(partnerDailyMessage) ? (
+                      <span className="text-[11px] text-sky-700/80 flex items-center gap-1 tabular-nums">
+                        <ClockSolidIcon className="w-3 h-3" />
+                        <span>{formatMessageTime(partnerDailyMessage)}</span>
+                      </span>
+                    ) : <span />}
+                    <p className="text-[11px] text-sky-700 font-semibold">
+                      ~ {partnerProfile?.name}
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="p-5 rounded-2xl bg-slate-50/60 border border-dashed border-slate-200 text-center space-y-2">
@@ -607,6 +625,12 @@ export const DualDashboard = ({
                   <p className="text-xs text-slate-800 leading-relaxed italic whitespace-pre-wrap">
                     "{myDailyMessage.content}"
                   </p>
+                  {formatMessageTime(myDailyMessage) && (
+                    <div className="flex items-center justify-end gap-1 text-[11px] text-slate-400 tabular-nums">
+                      <ClockSolidIcon className="w-3 h-3" />
+                      <span>Diunggah {formatMessageTime(myDailyMessage)}</span>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <button
