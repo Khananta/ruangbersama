@@ -87,10 +87,12 @@ CREATE TABLE IF NOT EXISTS public.agenda_events (
     created_by UUID NOT NULL,
     color_tag TEXT DEFAULT 'emerald',
     notes TEXT,
+    is_completed BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
 ALTER TABLE public.agenda_events ADD COLUMN IF NOT EXISTS time TEXT DEFAULT '';
+ALTER TABLE public.agenda_events ADD COLUMN IF NOT EXISTS is_completed BOOLEAN DEFAULT false;
 
 -- 8. Weekly Evaluations Table (Refleksi Mingguan)
 CREATE TABLE IF NOT EXISTS public.weekly_evaluations (
@@ -135,6 +137,25 @@ CREATE TABLE IF NOT EXISTS public.college_assignments (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- 11. Notification Settings Table (Pengaturan Email Notifikasi Otomatis)
+CREATE TABLE IF NOT EXISTS public.notification_settings (
+    couple_id UUID PRIMARY KEY DEFAULT 'c1010000-0000-0000-0000-000000000101',
+    user1_email TEXT DEFAULT '',
+    user2_email TEXT DEFAULT '',
+    enabled BOOLEAN DEFAULT true,
+    notify_daily_message BOOLEAN DEFAULT true,
+    notify_habits BOOLEAN DEFAULT true,
+    notify_tasks BOOLEAN DEFAULT true,
+    notify_assignments BOOLEAN DEFAULT true,
+    notify_agenda BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO public.notification_settings (couple_id, user1_email, user2_email, enabled)
+VALUES ('c1010000-0000-0000-0000-000000000101', '', '', true)
+ON CONFLICT (couple_id) DO NOTHING;
+
 -- ============================================================
 -- ROW LEVEL SECURITY (RLS) & OPEN POLICIES
 -- ============================================================
@@ -148,6 +169,7 @@ ALTER TABLE public.agenda_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.weekly_evaluations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_journals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.college_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notification_settings ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "allow_all_profiles" ON public.profiles;
 DROP POLICY IF EXISTS "allow_all_habits" ON public.habits;
@@ -158,6 +180,7 @@ DROP POLICY IF EXISTS "allow_all_weekly_evaluations" ON public.weekly_evaluation
 DROP POLICY IF EXISTS "allow_all_couples" ON public.couples;
 DROP POLICY IF EXISTS "allow_all_daily_journals" ON public.daily_journals;
 DROP POLICY IF EXISTS "allow_all_college_assignments" ON public.college_assignments;
+DROP POLICY IF EXISTS "allow_all_notification_settings" ON public.notification_settings;
 
 CREATE POLICY "allow_all_profiles" ON public.profiles FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_habits" ON public.habits FOR ALL USING (true) WITH CHECK (true);
@@ -168,6 +191,7 @@ CREATE POLICY "allow_all_weekly_evaluations" ON public.weekly_evaluations FOR AL
 CREATE POLICY "allow_all_couples" ON public.couples FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_daily_journals" ON public.daily_journals FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_college_assignments" ON public.college_assignments FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "allow_all_notification_settings" ON public.notification_settings FOR ALL USING (true) WITH CHECK (true);
 
 -- ============================================================
 -- REALTIME PUBLICATION (SAFE CHECK PER TABLE)
@@ -209,5 +233,9 @@ BEGIN
 
     IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'college_assignments') THEN
         ALTER PUBLICATION supabase_realtime ADD TABLE public.college_assignments;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'notification_settings') THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.notification_settings;
     END IF;
 END $$;

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgBase" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="35%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+    <linearGradient id="topGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="bottomGlow" cx="50%" cy="95%" r="55%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0" />
+    </radialGradient>
+    <filter id="starShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0C4A6E" flood-opacity="0.32" />
+    </filter>
+  </defs>
+
+  <!-- Base rounded square (full bleed 512x512, looks crisp both as square icon and Gmail circular avatar) -->
+  <rect x="0" y="0" width="512" height="512" rx="128" fill="url(#bgBase)" />
+  <rect x="0" y="0" width="512" height="512" rx="128" fill="url(#bottomGlow)" />
+  <rect x="10" y="10" width="492" height="240" rx="118" fill="url(#topGloss)" />
+  <rect x="6" y="6" width="500" height="500" rx="122" fill="none" stroke="#7DD3FC" stroke-opacity="0.55" stroke-width="10" />
+
+  <!-- White Star Icon (exact path from SolidIcons.jsx StarLogoBadge) -->
+  <g transform="translate(112, 116) scale(12)" filter="url(#starShadow)">
+    <path
+      fill="#FFFFFF"
+      d="M12 2.25a.75.75 0 0 1 .692.462l2.14 5.146 5.56.447a.75.75 0 0 1 .428 1.318l-4.234 3.627 1.293 5.424a.75.75 0 0 1-1.12.815L12 16.58l-4.759 2.909a.75.75 0 0 1-1.12-.815l1.293-5.424-4.234-3.627a.75.75 0 0 1 .428-1.318l5.56-.447 2.14-5.146A.75.75 0 0 1 12 2.25Z"
+    />
+  </g>
+</svg>

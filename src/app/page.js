@@ -60,10 +60,18 @@ export default function Home() {
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        // Restore active tab
-        const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
-        if (savedTab && ['dashboard', 'tasks', 'assignments', 'calendar', 'evaluation', 'analytics'].includes(savedTab)) {
-          setActiveTabState(savedTab);
+        // Restore active tab (prioritaskan query param ?tab=... dari tautan email notifikasi)
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryTab = urlParams.get('tab');
+        const validTabs = ['dashboard', 'tasks', 'assignments', 'calendar', 'evaluation', 'analytics'];
+        if (queryTab && validTabs.includes(queryTab)) {
+          setActiveTabState(queryTab);
+          localStorage.setItem(ACTIVE_TAB_KEY, queryTab);
+        } else {
+          const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
+          if (savedTab && validTabs.includes(savedTab)) {
+            setActiveTabState(savedTab);
+          }
         }
 
         // 1. Check Supabase session first if available
@@ -119,6 +127,7 @@ export default function Home() {
     editCollegeAssignment,
     toggleCollegeAssignment,
     deleteCollegeAssignment,
+    saveNotificationSettings,
     clearUserState,
   } = useSupabaseRealtime(currentUser);
 
@@ -296,6 +305,24 @@ export default function Home() {
     return result;
   }, [deleteCollegeAssignment]);
 
+  const handleSaveNotificationSettings = useCallback(async (settingsPayload) => {
+    const result = await saveNotificationSettings(settingsPayload);
+    if (result?.ok) {
+      setToast({
+        type: 'success',
+        title: 'Pengaturan Email Tersimpan ✉️',
+        message: 'Alamat email tujuan & preferensi notifikasi berhasil diperbarui.',
+      });
+    } else {
+      setToast({
+        type: 'info',
+        title: 'Tersimpan di Lokal',
+        message: 'Tersimpan di browser. Jalankan SQL migration terbaru di Supabase agar tersinkronisasi ke server.',
+      });
+    }
+    return result;
+  }, [saveNotificationSettings]);
+
   const handleLoginSuccess = useCallback((user) => {
     setCurrentUser(user);
     if (typeof window !== 'undefined') {
@@ -388,6 +415,9 @@ export default function Home() {
         onClose={() => setIsSidebarOpen(false)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        notificationSettings={data.notification_settings}
+        onSaveNotificationSettings={handleSaveNotificationSettings}
+        onNotifyToast={setToast}
       />
 
       {/* Main Content Area Offset by Sidebar on Desktop */}

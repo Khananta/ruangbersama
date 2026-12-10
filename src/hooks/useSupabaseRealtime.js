@@ -3,6 +3,38 @@ import { supabase, isSupabaseConfigured, getInitialState, LOCAL_PROFILES, DEFAUL
 
 const isUuid = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str || '');
 
+const AGENDA_COMPLETED_FALLBACK_KEY = 'ruang_bersama_agenda_completed_v1';
+
+const readAgendaCompletedFallback = () => {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(AGENDA_COMPLETED_FALLBACK_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeAgendaCompletedFallback = (eventId, isCompleted) => {
+  if (typeof window === 'undefined' || !eventId) return;
+  try {
+    const current = readAgendaCompletedFallback();
+    current[String(eventId)] = Boolean(isCompleted);
+    localStorage.setItem(AGENDA_COMPLETED_FALLBACK_KEY, JSON.stringify(current));
+  } catch {}
+};
+
+const removeAgendaCompletedFallback = (eventId) => {
+  if (typeof window === 'undefined' || !eventId) return;
+  try {
+    const current = readAgendaCompletedFallback();
+    if (String(eventId) in current) {
+      delete current[String(eventId)];
+      localStorage.setItem(AGENDA_COMPLETED_FALLBACK_KEY, JSON.stringify(current));
+    }
+  } catch {}
+};
+
 const mergeArray = (dbArr, localArr) => {
   if (!Array.isArray(dbArr) || dbArr.length === 0) {
     return Array.isArray(localArr) ? localArr : [];
@@ -79,6 +111,43 @@ export const useSupabaseRealtime = (currentUser) => {
   );
   const [isLoading, setIsLoading] = useState(false);
   const channelRef = useRef(null);
+  const pendingAgendaTogglesRef = useRef(new Map());
+
+  const mergeAgendaEventsWithLocalState = useCallback((dbEvents, prevEvents = []) => {
+    const fallbackMap = readAgendaCompletedFallback();
+    const prevById = new Map((prevEvents || []).map((e) => [String(e.id), e]));
+
+    const mergedDb = (dbEvents || []).map((dbItem) => {
+      const idKey = String(dbItem.id);
+      const pendingVal = pendingAgendaTogglesRef.current.get(idKey);
+      if (pendingVal !== undefined) {
+        return { ...dbItem, is_completed: pendingVal };
+      }
+      // Jika DB belum memiliki kolom is_completed (undefined), pertahankan state lokal / fallback
+      if (dbItem.is_completed === undefined || dbItem.is_completed === null) {
+        const localItem = prevById.get(idKey);
+        const fallbackVal = idKey in fallbackMap ? fallbackMap[idKey] : undefined;
+        return {
+          ...dbItem,
+          is_completed: fallbackVal !== undefined ? fallbackVal : Boolean(localItem?.is_completed),
+        };
+      }
+      // Jika kolom ada di DB tapi sebelumnya gagal update (tersimpan di fallback), tetap pakai fallback jika berbeda?
+      // Tidak: saat update sukses kita hapus dari fallback, jadi keberadaan di fallback berarti DB belum tersimpan.
+      if (idKey in fallbackMap) {
+        return { ...dbItem, is_completed: Boolean(fallbackMap[idKey]) };
+      }
+      return dbItem;
+    });
+
+    // Pertahankan agenda lokal yang masih proses insert (tempId berawalan 'e-')
+    const dbIds = new Set(mergedDb.map((e) => String(e.id)));
+    const pendingTempEvents = (prevEvents || []).filter(
+      (e) => String(e.id).startsWith('e-') && !dbIds.has(String(e.id))
+    );
+
+    return [...mergedDb, ...pendingTempEvents];
+  }, []);
 
   // When user logs in or restores, load from that user's localStorage
   useEffect(() => {
@@ -198,6 +267,16 @@ export const useSupabaseRealtime = (currentUser) => {
         .order('due_date', { ascending: true });
       if (assignmentsErr) console.warn('Supabase college_assignments query:', assignmentsErr.message);
 
+      // 9. Notification settings
+      const { data: notifSettingsData, error: notifErr } = await supabase
+        .from('notification_settings')
+        .select('*')
+        .eq('couple_id', DEFAULT_COUPLE_ID)
+        .maybeSingle();
+      if (notifErr && !/does not exist|relation/i.test(notifErr.message || '')) {
+        console.warn('Supabase notification_settings query:', notifErr.message);
+      }
+
       // Direct state update from database query
       updateState((prev) => {
         const profiles = buildProfilesShape(profileData || []);
@@ -207,10 +286,13 @@ export const useSupabaseRealtime = (currentUser) => {
           habits: habitsData || [],
           habit_logs: logsData || [],
           daily_tasks: tasksData || [],
-          agenda_events: agendaData || [],
+          agenda_events: mergeAgendaEventsWithLocalState(agendaData || [], prev.agenda_events || []),
           weekly_evaluations: (evalData || []).map(parseEvalItem),
           daily_journals: journalData || [],
           college_assignments: assignmentsData || [],
+          notification_settings: notifSettingsData
+            ? { ...(prev.notification_settings || {}), ...notifSettingsData }
+            : prev.notification_settings,
         };
       });
 
@@ -221,7 +303,7 @@ export const useSupabaseRealtime = (currentUser) => {
     } finally {
       setIsLoading(false);
     }
-  }, [userId, effectiveUserId, userEmail, currentUser?.user_metadata?.name, buildProfilesShape, updateState]);
+  }, [userId, effectiveUserId, userEmail, currentUser?.user_metadata?.name, buildProfilesShape, updateState, mergeAgendaEventsWithLocalState]);
 
   // ─── Realtime subscriptions & Periodic Background Sync ─────
   useEffect(() => {
@@ -287,16 +369,25 @@ export const useSupabaseRealtime = (currentUser) => {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'agenda_events' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          updateState((prev) => ({
-            ...prev,
-            agenda_events: [...(prev.agenda_events || []).filter((e) => String(e.id) !== String(payload.new.id)), payload.new],
-          }));
+          updateState((prev) => {
+            const existing = (prev.agenda_events || []).find((e) => String(e.id) === String(payload.new.id));
+            const merged = mergeAgendaEventsWithLocalState([payload.new], existing ? [existing] : [])[0];
+            return {
+              ...prev,
+              agenda_events: [...(prev.agenda_events || []).filter((e) => String(e.id) !== String(payload.new.id)), merged],
+            };
+          });
         } else if (payload.eventType === 'UPDATE') {
-          updateState((prev) => ({
-            ...prev,
-            agenda_events: (prev.agenda_events || []).map((e) => String(e.id) === String(payload.new.id) ? payload.new : e),
-          }));
+          updateState((prev) => {
+            const existing = (prev.agenda_events || []).find((e) => String(e.id) === String(payload.new.id));
+            const merged = mergeAgendaEventsWithLocalState([payload.new], existing ? [existing] : [])[0];
+            return {
+              ...prev,
+              agenda_events: (prev.agenda_events || []).map((e) => String(e.id) === String(payload.new.id) ? merged : e),
+            };
+          });
         } else if (payload.eventType === 'DELETE') {
+          removeAgendaCompletedFallback(payload.old.id);
           updateState((prev) => ({
             ...prev,
             agenda_events: (prev.agenda_events || []).filter((e) => String(e.id) !== String(payload.old.id)),
@@ -354,6 +445,14 @@ export const useSupabaseRealtime = (currentUser) => {
           updateState((prev) => ({
             ...prev,
             college_assignments: (prev.college_assignments || []).filter((a) => String(a.id) !== String(payload.old.id)),
+          }));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notification_settings' }, (payload) => {
+        if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+          updateState((prev) => ({
+            ...prev,
+            notification_settings: { ...(prev.notification_settings || {}), ...payload.new },
           }));
         }
       })
@@ -630,6 +729,7 @@ export const useSupabaseRealtime = (currentUser) => {
       created_by: effectiveUserId,
       color_tag: eventData.category === 'together' ? 'pink' : 'stone',
       time: eventData.time || '',
+      is_completed: false,
       created_at: new Date().toISOString(),
       ...eventData,
     };
@@ -653,7 +753,7 @@ export const useSupabaseRealtime = (currentUser) => {
         });
       }
 
-      const { data: insData, error } = await supabase.from('agenda_events').insert({
+      const basePayload = {
         couple_id: DEFAULT_COUPLE_ID,
         title: eventData.title,
         date: eventData.date,
@@ -662,15 +762,60 @@ export const useSupabaseRealtime = (currentUser) => {
         color_tag: newEvt.color_tag,
         notes: eventData.notes || '',
         time: eventData.time || '',
-      }).select();
+      };
+
+      // Coba insert dengan is_completed; jika kolom belum dimigrasi di DB, fallback tanpa is_completed
+      let { data: insData, error } = await supabase
+        .from('agenda_events')
+        .insert({ ...basePayload, is_completed: false })
+        .select();
+
+      if (error && /is_completed/i.test(error.message || '')) {
+        const retry = await supabase.from('agenda_events').insert(basePayload).select();
+        insData = retry.data;
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Supabase insert agenda_events error:', error.message);
       } else if (insData && insData[0]) {
-        updateState((prev) => ({
-          ...prev,
-          agenda_events: (prev.agenda_events || []).map((e) => e.id === tempId ? insData[0] : e),
-        }));
+        const realRow = insData[0];
+        // Cek apakah user sempat mencentang agenda ini saat masih pakai tempId
+        const pendingChecked = pendingAgendaTogglesRef.current.get(tempId);
+        const finalCompleted = pendingChecked !== undefined ? pendingChecked : Boolean(realRow.is_completed);
+
+        if (pendingChecked !== undefined) {
+          pendingAgendaTogglesRef.current.delete(tempId);
+          pendingAgendaTogglesRef.current.set(String(realRow.id), pendingChecked);
+          removeAgendaCompletedFallback(tempId);
+        }
+
+        const mergedRow = { ...realRow, is_completed: finalCompleted };
+
+        updateState((prev) => {
+          const withoutDup = (prev.agenda_events || []).filter(
+            (e) => String(e.id) !== String(realRow.id)
+          );
+          const replaced = withoutDup.some((e) => e.id === tempId)
+            ? withoutDup.map((e) => (e.id === tempId ? mergedRow : e))
+            : [...withoutDup, mergedRow];
+          return { ...prev, agenda_events: replaced };
+        });
+
+        // Sinkronkan status centang yang terjadi selama proses insert ke DB
+        if (pendingChecked !== undefined) {
+          const { error: toggleErr } = await supabase
+            .from('agenda_events')
+            .update({ is_completed: pendingChecked })
+            .eq('id', realRow.id);
+          pendingAgendaTogglesRef.current.delete(String(realRow.id));
+          if (toggleErr) {
+            console.warn('Supabase delayed toggle agenda_events error:', toggleErr.message);
+            writeAgendaCompletedFallback(realRow.id, pendingChecked);
+          } else {
+            removeAgendaCompletedFallback(realRow.id);
+          }
+        }
       }
     }
   }, [effectiveUserId, userEmail, currentUser?.user_metadata?.name, updateState]);
@@ -681,7 +826,7 @@ export const useSupabaseRealtime = (currentUser) => {
       agenda_events: (prev.agenda_events || []).map((e) => String(e.id) === String(eventId) ? { ...e, ...updatedEventData } : e),
     }));
 
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && isUuid(eventId)) {
       const { error } = await supabase.from('agenda_events').update({
         title: updatedEventData.title,
         date: updatedEventData.date,
@@ -695,27 +840,51 @@ export const useSupabaseRealtime = (currentUser) => {
   }, [updateState]);
 
   const toggleAgendaEvent = useCallback(async (eventId, isCompleted) => {
+    const idKey = String(eventId);
+    pendingAgendaTogglesRef.current.set(idKey, Boolean(isCompleted));
+
     updateState((prev) => ({
       ...prev,
       agenda_events: (prev.agenda_events || []).map((e) =>
-        String(e.id) === String(eventId) ? { ...e, is_completed: isCompleted } : e
+        String(e.id) === idKey ? { ...e, is_completed: isCompleted } : e
       ),
     }));
 
+    // Jika masih tempId (insert belum selesai), biarkan addAgendaEvent yang meneruskan ke DB
+    if (!isUuid(eventId)) {
+      writeAgendaCompletedFallback(idKey, isCompleted);
+      return;
+    }
+
     if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.from('agenda_events').update({
-        is_completed: isCompleted,
-      }).eq('id', eventId);
-      if (error) console.error('Supabase toggle agenda_events error:', error.message);
+      const { error } = await supabase
+        .from('agenda_events')
+        .update({ is_completed: isCompleted })
+        .eq('id', eventId);
+
+      pendingAgendaTogglesRef.current.delete(idKey);
+
+      if (error) {
+        console.error('Supabase toggle agenda_events error:', error.message);
+        // Simpan di fallback localStorage agar tidak hilang saat periodic sync 8 detik
+        writeAgendaCompletedFallback(idKey, isCompleted);
+      } else {
+        removeAgendaCompletedFallback(idKey);
+      }
+    } else {
+      pendingAgendaTogglesRef.current.delete(idKey);
+      writeAgendaCompletedFallback(idKey, isCompleted);
     }
   }, [updateState]);
 
   const deleteAgendaEvent = useCallback(async (eventId) => {
+    pendingAgendaTogglesRef.current.delete(String(eventId));
+    removeAgendaCompletedFallback(eventId);
     updateState((prev) => ({
       ...prev,
       agenda_events: (prev.agenda_events || []).filter((e) => String(e.id) !== String(eventId)),
     }));
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && isUuid(eventId)) {
       const { error } = await supabase.from('agenda_events').delete().eq('id', eventId);
       if (error) console.error('Supabase delete agenda_events error:', error.message);
     }
@@ -1024,6 +1193,42 @@ export const useSupabaseRealtime = (currentUser) => {
     }
   }, [updateState]);
 
+  // ─── Actions: Notification Settings ─────────────────────────
+
+  const saveNotificationSettings = useCallback(async (settingsPayload) => {
+    const mergedPayload = {
+      couple_id: DEFAULT_COUPLE_ID,
+      user1_email: (settingsPayload.user1_email || '').trim(),
+      user2_email: (settingsPayload.user2_email || '').trim(),
+      enabled: settingsPayload.enabled !== false,
+      notify_daily_message: settingsPayload.notify_daily_message !== false,
+      notify_habits: settingsPayload.notify_habits !== false,
+      notify_tasks: settingsPayload.notify_tasks !== false,
+      notify_assignments: settingsPayload.notify_assignments !== false,
+      notify_agenda: settingsPayload.notify_agenda !== false,
+      updated_at: new Date().toISOString(),
+    };
+
+    updateState((prev) => ({
+      ...prev,
+      notification_settings: {
+        ...(prev.notification_settings || {}),
+        ...mergedPayload,
+      },
+    }));
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('notification_settings')
+        .upsert(mergedPayload, { onConflict: 'couple_id' });
+      if (error) {
+        console.error('Supabase upsert notification_settings error:', error.message);
+        return { ok: false, error: error.message };
+      }
+    }
+    return { ok: true };
+  }, [updateState]);
+
   // Clear state when user logs out
   const clearUserState = useCallback(() => {
     setData(getInitialState());
@@ -1053,6 +1258,7 @@ export const useSupabaseRealtime = (currentUser) => {
     editCollegeAssignment,
     toggleCollegeAssignment,
     deleteCollegeAssignment,
+    saveNotificationSettings,
     clearUserState,
     loadFromSupabase,
   };

@@ -53,4 +53,15 @@ export const getInitialState = () => ({
   weekly_evaluations: [],
   daily_journals: [],
   college_assignments: [],
+  notification_settings: {
+    couple_id: DEFAULT_COUPLE_ID,
+    user1_email: '',
+    user2_email: '',
+    enabled: true,
+    notify_daily_message: true,
+    notify_habits: true,
+    notify_tasks: true,
+    notify_assignments: true,
+    notify_agenda: true,
+  },
 });
